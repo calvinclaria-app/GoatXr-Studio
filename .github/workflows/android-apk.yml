@@ -1,4 +1,4 @@
-name: GOAT Studio Android APK
+name: GOAT Studio Android APKS
 
 on:
   push:
