@@ -1,0 +1,6 @@
+{
+  "name": "GOAT Studio",
+  "description": "GOAT Studio V2.0 powered by GOAT Audio Engine V3 — multilingual AI music production, vocal alignment, multitrack DAW, audio tools, instruments, and full ZIP backup without subscriptions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,961 @@
+GOAT STUDIO V2.0 — MAJOR RELEASE
+
+GOAT AUDIO ENGINE V3
+
+PROJECT TYPE: Full-stack AI music production studio
+PLATFORM: Android, Mobile Web, Desktop
+DEFAULT LANGUAGE: Turkish
+SECONDARY LANGUAGE: English
+BUSINESS MODEL: Free application, no mandatory subscriptions
+SOURCE REPOSITORY: https://github.com/calvinclaria-app/GoatXr-Studuo
+
+PRIMARY DEVELOPMENT INSTRUCTION
+
+Upgrade GOAT Studio to Version 2.0 and introduce the GOAT Audio Engine V3.
+
+Do not build a superficial redesign. Implement functional software features, real audio processing, real integrations, persistent project data, and tested workflows.
+
+Inspect the existing project before modifying anything.
+
+Preserve existing functionality, branding, user data, repository history, README and LICENSE files.
+
+If the repository does not contain application source code yet, initialize the application inside the existing repository without deleting its existing files.
+
+Use a separate V2 development branch where possible. Maintain GitHub synchronization.
+
+Do not claim that a feature works until it has been implemented and tested.
+
+1. APPLICATION IDENTITY
+
+Application name: GOAT Studio
+
+Application version: 2.0
+
+Audio engine version: 3.0
+
+Brand identity:
+
+Goat-inspired mascot.
+
+Premium dark interface.
+
+Gold and charcoal visual theme.
+
+Professional music production appearance.
+
+Responsive mobile-first experience.
+
+Core philosophy:
+
+No mandatory subscriptions.
+
+No artificial export restrictions.
+
+No unnecessary feature paywalls.
+
+No forced weekly updates.
+
+No unnecessary account registration for basic features.
+
+Prioritize audio quality, stability and accuracy.
+
+Respect user ownership and privacy.
+
+Tagline:
+
+YOUR BEAT. YOUR VOICE. YOUR CONTROL.
+
+2. SETTINGS → ABOUT → OPEN SOURCE DECLARATION
+
+Create the following navigation:
+
+Settings → About → Open Source Declaration.
+
+Display:
+
+Project name: GOAT Studio
+
+GitHub repository: https://github.com/calvinclaria-app/GoatXr-Studuo
+
+License: Apache License 2.0.
+
+Include:
+
+Open-source project declaration.
+
+Repository hyperlink.
+
+Third-party libraries and their individual licenses.
+
+Model licensing information.
+
+Version number.
+
+Release notes.
+
+Developer and contributor credits.
+
+Do not incorrectly claim that every integrated third-party model or dependency uses the Apache-2.0 license.
+
+Allow the user to open the GitHub repository directly.
+
+3. GOAT AUDIO ENGINE V3
+
+Develop a modular AI orchestration engine.
+
+The engine must support multiple independent AI providers.
+
+Main integrations:
+
+OpenAI / ChatGPT.
+
+Google Gemini.
+
+Suno.
+
+ACE Music.
+
+At least two additional compatible AI music model adapters.
+
+Local AI processing.
+
+Design each integration as an independent provider module.
+
+Required architecture:
+
+Provider registry.
+
+Authentication manager.
+
+API adapter.
+
+Model availability checker.
+
+Usage and cost information.
+
+Error handling.
+
+Request cancellation.
+
+Retry handling.
+
+Provider switching.
+
+Processing queue.
+
+Model output validation.
+
+The application must not depend on one AI provider.
+
+When one provider is unavailable, the application should continue operating with available providers and local processing.
+
+Never simulate successful AI generation when the provider has failed.
+
+4. AI MODEL SELECTION AND AUTHENTICATION
+
+Create a dedicated page:
+
+AI Models → Provider Manager.
+
+Display these options:
+
+Local AI
+
+ChatGPT / OpenAI
+
+Google Gemini
+
+Suno
+
+ACE Music
+
+Additional Model A
+
+Additional Model B
+
+Authentication requirements:
+
+LOCAL AI:
+
+No external account required.
+
+Use compatible local audio processing and locally deployable models.
+
+Check device compatibility before model execution.
+
+OPENAI / CHATGPT:
+
+Use the official OpenAI API.
+
+Support official Sign in with ChatGPT functionality only where the application is eligible and the integration is supported.
+
+Otherwise allow users to configure their own API key.
+
+Do not confuse ChatGPT subscription access with API billing.
+
+GOOGLE GEMINI:
+
+Use the official Gemini API.
+
+Secure API key configuration.
+
+Server-side requests.
+
+SUNO:
+
+Prefer the official Suno MCP connection: https://api.suno.com/mcp
+
+Allow users to authorize their own Suno accounts through supported authentication.
+
+Respect individual Suno account permissions and credits.
+
+Do not scrape websites or use unauthorized private endpoints.
+
+ACE MUSIC:
+
+Integrate through documented official API: https://acemusic.ai/api-docs/
+
+Support secure API key configuration.
+
+Display provider usage costs before generation.
+
+ADDITIONAL MODELS:
+
+Create two independent adapter slots.
+
+Support one compatible local music-generation model and at least one additional documented external music API.
+
+Verify current documentation, licensing and API availability before activating each provider.
+
+SECURITY:
+
+Never request users' account passwords.
+
+Never store authentication cookies.
+
+Never expose API keys in frontend source code.
+
+Never commit secrets to GitHub.
+
+Store keys securely on the backend or in an approved secret manager.
+
+Allow users to disconnect providers and revoke stored credentials.
+
+Show each model's actual connection state: Connected / Disconnected / Authentication Required / Unavailable.
+
+5. SUBSCRIPTION-FREE BUSINESS MODEL
+
+GOAT Studio must not introduce:
+
+Premium subscriptions.
+
+Monthly membership.
+
+Paid export unlocks.
+
+Artificially locked DAW features.
+
+Mandatory paid accounts.
+
+Core audio editing and export must remain available without a paid subscription.
+
+Use local processing wherever possible.
+
+For third-party AI services, clearly distinguish:
+
+Free local processing.
+
+Provider-included free credits.
+
+External API usage charges.
+
+Provider-imposed rate limits.
+
+Show an estimated external cost and require user approval before any paid generation request.
+
+Never advertise a paid third-party service as completely free.
+
+No surprise charges.
+
+6. BOOT SCREEN — MALBORA KAZIM EDITION
+
+Use the GOAT mascot artwork supplied with the project as the boot-screen visual.
+
+Create a cinematic full-screen loading interface.
+
+Design:
+
+Dark cinematic background.
+
+Gold GOAT Studio branding.
+
+Goat mascot artwork.
+
+Smooth loading animation.
+
+Audio waveform-inspired visual effects.
+
+Responsive portrait and landscape layouts.
+
+Place original humorous Malbora Kazım-inspired sayings underneath the artwork.
+
+A different saying must appear on each application launch.
+
+Use a rotating quote collection, including:
+
+"Herkes peşimden koşarken ben sahilde oturuyorum. Çünkü deniz hiçbir zaman abonelik istemedi."
+
+"BPM'i bulamadın mı kardeşim? Önce ritmini bul."
+
+"Dünya dönüyor, Kazım bekliyor. Render da bir gün bitecek."
+
+"Müzik bedava olabilir ama kötü miksin bahanesi yok."
+
+"Herkes para peşinde, ben doğru kick sesinin peşindeyim."
+
+"Abonelik isteyenlere sahili gösterin. Deniz bile para istemiyor."
+
+"Bir parça yapacaksın diye ömrünü güncelleme bekleyerek geçirme."
+
+"Bass vurdu mu Kazım'ın keyfi yerine gelir."
+
+"Hayat kısa, waveform uzun."
+
+"Kazım bekler, müzik beklemez."
+
+The original saved quote should have priority in the rotation.
+
+Do not present newly written jokes as verified dialogue from an actual film.
+
+Do not regenerate the quotation on every interface rerender. Select one at application launch and keep it stable during that session.
+
+7. PROFESSIONAL MULTITRACK DAW WORKSPACE
+
+Create a functional multitrack digital audio workstation.
+
+The interface should combine the ease of CapCut-style editing with a professional FL Studio-inspired workflow.
+
+Do not copy proprietary FL Studio artwork, branding or interface assets.
+
+Required features:
+
+PROJECT WORKSPACE:
+
+Create project.
+
+Open project.
+
+Save project.
+
+Rename project.
+
+Duplicate project.
+
+Undo and redo.
+
+Autosave.
+
+Project recovery.
+
+TIMELINE:
+
+Multiple independent audio tracks.
+
+Waveform rendering.
+
+Drag and drop.
+
+Cut.
+
+Split.
+
+Trim.
+
+Move.
+
+Duplicate.
+
+Delete.
+
+Snap to grid.
+
+Zoom.
+
+Markers.
+
+Loop playback.
+
+Track grouping.
+
+TRACK TYPES:
+
+Instrumental.
+
+AI vocal.
+
+Recorded vocal.
+
+Bass.
+
+Synth.
+
+Drums.
+
+Backing vocals.
+
+Effects.
+
+Imported audio.
+
+TRACK CONTROLS:
+
+Volume.
+
+Pan.
+
+Mute.
+
+Solo.
+
+Track color.
+
+Track name.
+
+Input and output routing.
+
+8. AI VOCAL PRODUCTION
+
+Support:
+
+AI-generated male vocals.
+
+AI-generated female vocals.
+
+Male and female duets.
+
+Uploaded user vocals.
+
+Multiple vocal layers.
+
+Harmonies.
+
+Backing vocals.
+
+Ad-libs.
+
+Double tracking.
+
+Singing modes:
+
+Melodic singing.
+
+Rap.
+
+R&B.
+
+Pop.
+
+EDM.
+
+Electronic.
+
+Rock.
+
+Dance.
+
+Custom genres.
+
+Do not turn requested melodic singing into spoken poetry.
+
+The user must be able to select delivery style and vocal characteristics.
+
+9. AUTOMATIC VOCAL ALIGNMENT AND TEMPO TOOLS
+
+Analyze instrumental and vocal files independently.
+
+Detect:
+
+BPM.
+
+Key.
+
+Scale.
+
+Time signature.
+
+Bar boundaries.
+
+Vocal onset.
+
+Phrase boundaries.
+
+Timing offsets.
+
+Pitch characteristics.
+
+Automatic processing:
+
+Tempo matching.
+
+Time stretching.
+
+Vocal synchronization.
+
+Pitch correction.
+
+Key adaptation.
+
+Phrase alignment.
+
+Timing adjustment.
+
+Optional quantization.
+
+Provide manual editing controls.
+
+Do not permanently overwrite original audio.
+
+Display analysis confidence and allow users to correct inaccurate detections.
+
+10. BASS, SYNTHESIS AND GRAPHIC EQ
+
+Create a dedicated audio effects and instruments section.
+
+BASS:
+
+Bass enhancer.
+
+Sub-bass control.
+
+Bass saturation.
+
+Harmonic enhancement.
+
+SYNTH:
+
+Synthesizer instruments.
+
+Oscillator controls where supported.
+
+Frequency controls.
+
+ADSR envelope.
+
+Filter.
+
+LFO.
+
+Preset management.
+
+GRAPHIC EQ:
+
+Multi-band graphic equalizer.
+
+Frequency spectrum visualization.
+
+Gain controls.
+
+Low, mid and high frequency adjustment.
+
+Preset profiles.
+
+ADDITIONAL EFFECTS:
+
+Compressor.
+
+Limiter.
+
+Reverb.
+
+Delay.
+
+Chorus.
+
+Distortion.
+
+Saturation.
+
+Stereo widening.
+
+Noise reduction.
+
+Effects must actually process the selected audio track.
+
+11. AUDIO FILE TOOLS
+
+Add a dedicated section:
+
+Audio Tools.
+
+INSTRUMENT AND VOCAL SEPARATION:
+
+Vocal isolation.
+
+Instrumental extraction.
+
+Drums separation.
+
+Bass separation.
+
+Other instrument separation where supported.
+
+Multistem export.
+
+Use compatible, properly licensed models such as Demucs or other available separation engines.
+
+Allow local execution when hardware supports it.
+
+MP3 → WAV CONVERTER:
+
+Convert MP3 to WAV.
+
+Sample-rate selection.
+
+Bit-depth selection.
+
+Channel selection.
+
+Batch conversion.
+
+Support additional common formats when practical: FLAC, M4A, AAC and OGG.
+
+Important: Conversion to WAV must not be marketed as restoring audio quality that was already lost during lossy compression.
+
+12. AUDIO EXPORT
+
+Export the finished project into:
+
+WAV.
+
+MP3.
+
+FLAC.
+
+Allow selection of:
+
+Bitrate.
+
+Sample rate.
+
+Bit depth.
+
+Stereo or mono.
+
+Normalization.
+
+Loudness settings.
+
+Allow separate track renders and complete mixed audio exports.
+
+Do not introduce export restrictions or paid export unlocking.
+
+Preserve audio quality and correct track timing.
+
+13. PROJECT BACKUP — FULL PROJECT ZIP ONLY
+
+Create a dedicated project backup system.
+
+The user must be able to back up the entire project as one ZIP archive.
+
+Include:
+
+Project metadata.
+
+All audio files.
+
+Imported beats.
+
+Vocal recordings.
+
+AI-generated audio.
+
+Separate stems.
+
+Track configuration.
+
+Effects settings.
+
+Tempo and key information.
+
+Timeline arrangement.
+
+Project assets.
+
+Relative file paths.
+
+Create a portable folder structure inside the ZIP.
+
+Example:
+
+GOAT_PROJECT_BACKUP.zip
+
+GOAT_PROJECT_BACKUP/ project.json audio/ vocals/ beats/ stems/ effects/ assets/ metadata/
+
+Provide:
+
+Export full project ZIP.
+
+Import full project ZIP.
+
+Validate backup integrity.
+
+Detect missing audio references.
+
+Restore project arrangement.
+
+Do not create a confusing collection of independent backup buttons. Project backup is a complete project archive.
+
+Never include API keys, passwords or authentication tokens inside ZIP backups.
+
+14. MULTILINGUAL INTERFACE
+
+Support two complete interface languages.
+
+Default language: Turkish.
+
+Secondary language: English.
+
+Language selection: Settings → Language.
+
+Translate:
+
+Navigation.
+
+Buttons.
+
+Menus.
+
+Tooltips.
+
+Errors.
+
+Notifications.
+
+Project settings.
+
+AI provider descriptions.
+
+Export menus.
+
+Audio processing tools.
+
+Do not leave important interface elements untranslated.
+
+Save language preference between sessions.
+
+15. MAIN NAVIGATION
+
+Create the following application layout:
+
+HOME
+
+PROJECTS
+
+AI STUDIO
+
+AI Models
+
+Vocal Studio
+
+Beat Analyzer
+
+Model Lab
+
+DAW
+
+Multitrack Editor
+
+Instruments
+
+Bass and Synth
+
+Graphic EQ
+
+Effects Rack
+
+AUDIO TOOLS
+
+Vocal Separation
+
+Instrument Separation
+
+Audio Converter
+
+Audio Analysis
+
+EXPORT
+
+Render Project
+
+Track Export
+
+Full Project ZIP Backup
+
+SETTINGS
+
+AI Provider Manager
+
+Audio Preferences
+
+Language
+
+About
+
+Open Source Declaration
+
+16. MODEL LAB — CONTROLLED AI IMPROVEMENT
+
+Implement a dedicated experimental Model Lab.
+
+Features:
+
+Evaluate beat analysis accuracy.
+
+Evaluate vocal alignment precision.
+
+Compare different model outputs.
+
+Track model versions.
+
+Collect optional user feedback.
+
+Detect common processing failures.
+
+Maintain test datasets with appropriate permissions.
+
+Support controlled local model fine-tuning where technically and legally permitted.
+
+Allow rollback to stable model versions.
+
+Do not automatically train on user recordings without explicit consent and appropriate rights.
+
+Do not silently replace production models with experimental versions.
+
+17. ENGINEERING ARCHITECTURE
+
+Maintain the existing project framework where possible.
+
+Preferred architecture:
+
+FRONTEND:
+
+React.
+
+TypeScript.
+
+Responsive interface.
+
+Web Audio API.
+
+AudioWorklet where suitable.
+
+BACKEND:
+
+Secure server-side API.
+
+Python / FastAPI for audio-processing services where appropriate.
+
+Background job queue for long-running operations.
+
+File validation and safe storage.
+
+AUDIO PROCESSING:
+
+FFmpeg.
+
+Librosa.
+
+Rubber Band.
+
+Compatible open-source DSP libraries.
+
+Licensed AI separation and generation models.
+
+Use modular architecture to allow additional audio processors and AI providers without rewriting the application.
+
+Never block the entire interface while audio is processing.
+
+Implement job status, cancellation and error recovery.
+
+18. RELEASE QUALITY AND ACCEPTANCE TESTS
+
+Before declaring V2.0 ready, verify all major workflows.
+
+TEST A — Beat Analysis: Upload a reference audio file and validate BPM, key, time signature and section detection.
+
+TEST B — Vocal Synchronization: Import a vocal and beat, automatically align them, and verify synchronization during playback.
+
+TEST C — Vocal Support: Verify male, female, duet and uploaded vocal workflows where the selected provider supports them.
+
+TEST D — DAW: Create multiple tracks, move audio clips, apply effects, save and reopen the project.
+
+TEST E — Audio Tools: Separate vocals, convert MP3 to WAV and verify actual output files.
+
+TEST F — Export: Export WAV, MP3 and FLAC without a mandatory subscription.
+
+TEST G — Project Backup: Create ZIP backup, restore it in a fresh project session and verify all audio references and timeline configuration.
+
+TEST H — Localization: Switch Turkish to English and verify the full interface.
+
+TEST I — Provider Connections: Test authentication, provider failure, missing API key, usage limit and reconnection flows.
+
+TEST J — Mobile: Verify Android mobile browser operation, timeline usability and responsive layout.
+
+Do not use fake success messages or sample audio as a substitute for tested functionality.
+
+Document incomplete features honestly.
+
+19. VERSION CONTROL AND CHANGELOG
+
+Create:
+
+CHANGELOG.md
+
+Document:
+
+GOAT Studio V2.0:
+
+New GOAT Audio Engine V3 architecture.
+
+AI provider manager.
+
+Multitrack DAW improvements.
+
+Audio processing tools.
+
+AI vocal workflows.
+
+Backup and restoration.
+
+Turkish and English localization.
+
+Boot-screen update.
+
+Open-source declaration.
+
+Use meaningful version updates only.
+
+Do not release unnecessary weekly updates.
+
+Prioritize security, stability, performance and substantial features.
+
+FINAL PRODUCT REQUIREMENT
+
+GOAT Studio must feel like a real music production workstation, not a mockup or a collection of static screens.
+
+The user must be able to import a beat, analyze it, generate or upload vocals, align vocals to the beat, edit multiple tracks, use audio processing tools, mix the composition and export the final result.
+
+Core features must remain subscription-free.
+
+Optional external AI providers must use documented and authorized integrations.
+
+All features must have honest status indicators and functional error handling.
+
+Build the application incrementally, test each subsystem, and preserve the user's existing project and data.
+
+GOAT STUDIO V2.0 POWERED BY GOAT AUDIO ENGINE V3
+
+YOUR BEAT. YOUR VOICE. YOUR CONTROL.
+
+NO MANDATORY SUBSCRIPTIONS. NO ARTIFICIAL LIMITS. JUST MUSIC.
+
