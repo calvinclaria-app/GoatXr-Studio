@@ -3,9 +3,12 @@ package com.example.audio
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import com.example.data.local.AutomationPointEntity
 import com.example.data.local.ClipEntity
+import com.example.data.local.MidiNoteEntity
 import com.example.data.local.ProjectEntity
 import com.example.data.local.TrackEntity
+import com.example.domain.AutomationParam
 import com.example.domain.ExportTarget
 import com.example.domain.MeterLevels
 import com.example.domain.TrackFxSettings
@@ -58,8 +61,15 @@ class MultitrackEngine {
     @Volatile
     private var loopEnabled: Boolean = false
 
+    private val _metronomeEnabled = MutableStateFlow(false)
+    val metronomeEnabled: StateFlow<Boolean> = _metronomeEnabled.asStateFlow()
+
     fun setLooping(loop: Boolean) {
         loopEnabled = loop
+    }
+
+    fun setMetronomeEnabled(enabled: Boolean) {
+        _metronomeEnabled.value = enabled
     }
 
     fun invalidateCache(path: String) {
@@ -92,6 +102,23 @@ class MultitrackEngine {
         return PcmBuffer(outL, outR, targetSr)
     }
 
+    private fun sampleAutomation(points: List<AutomationPointEntity>, timeMs: Long, defaultVal: Float): Float {
+        if (points.isEmpty()) return defaultVal
+        val sorted = points.sortedBy { it.timeMs }
+        if (timeMs <= sorted.first().timeMs) return sorted.first().value
+        if (timeMs >= sorted.last().timeMs) return sorted.last().value
+        for (i in 0 until sorted.size - 1) {
+            val a = sorted[i]
+            val b = sorted[i + 1]
+            if (timeMs in a.timeMs..b.timeMs) {
+                val span = (b.timeMs - a.timeMs).coerceAtLeast(1L).toFloat()
+                val frac = (timeMs - a.timeMs).toFloat() / span
+                return a.value * (1f - frac) + b.value * frac
+            }
+        }
+        return defaultVal
+    }
+
     suspend fun renderMix(
         project: ProjectEntity,
         tracks: List<TrackEntity>,
@@ -99,6 +126,8 @@ class MultitrackEngine {
         target: ExportTarget = ExportTarget.FULL_MIX,
         sampleRate: Int = project.sampleRate,
         specificTrackId: Long? = null,
+        midiNotes: List<MidiNoteEntity> = emptyList(),
+        automationPoints: List<AutomationPointEntity> = emptyList(),
     ): RenderedMix = withContext(Dispatchers.Default) {
         val anySolo = tracks.any { it.isSolo }
         val activeTracks = tracks.filter { track ->
@@ -123,12 +152,16 @@ class MultitrackEngine {
             }
         }
 
-        // Compute total duration across all audible clips
+        // Compute total duration across all audible clips & MIDI notes
         var maxEndMs = 0L
         for (clip in clips) {
             if (activeTracks.none { it.id == clip.trackId }) continue
             val visibleDur = (clip.sourceDurationMs - clip.trimStartMs - clip.trimEndMs).coerceAtLeast(0L)
             maxEndMs = max(maxEndMs, clip.startMs + visibleDur)
+        }
+        for (note in midiNotes) {
+            if (activeTracks.none { it.id == note.trackId }) continue
+            maxEndMs = max(maxEndMs, note.startMs + note.durationMs + 250L)
         }
         if (maxEndMs <= 0L) {
             val empty = FloatArray(sampleRate / 2)
@@ -141,7 +174,8 @@ class MultitrackEngine {
 
         for (track in activeTracks) {
             val trackClips = clips.filter { it.trackId == track.id }
-            if (trackClips.isEmpty()) continue
+            val trackNotes = midiNotes.filter { it.trackId == track.id }
+            if (trackClips.isEmpty() && trackNotes.isEmpty()) continue
             val trackL = FloatArray(totalFrames)
             val trackR = FloatArray(totalFrames)
 
@@ -172,18 +206,40 @@ class MultitrackEngine {
                 }
             }
 
-            // Apply per-track Audio Engine V3 FX chain
+            // Render V4.2 MIDI Piano Roll & Drum Pad pattern notes
+            for (note in trackNotes) {
+                val notePcm = if (note.instrumentKind == "DRUM") {
+                    val kind = DrumPadKind.entries.firstOrNull { it.midiPitch == note.pitch } ?: DrumPadKind.KICK
+                    DrumAndKeyboardSynth.synthesizeDrumPad(kind, note.velocity, sampleRate)
+                } else {
+                    DrumAndKeyboardSynth.synthesizeKeyNote(note.pitch, note.durationMs.toInt().coerceIn(60, 4000), note.velocity, sampleRate)
+                }
+                val startFrame = ((note.startMs * sampleRate) / 1000L).toInt().coerceAtLeast(0)
+                for (i in 0 until notePcm.frameCount) {
+                    val dst = startFrame + i
+                    if (dst !in 0 until totalFrames) break
+                    trackL[dst] += notePcm.left[i] * 0.72f
+                    trackR[dst] += notePcm.right[i] * 0.72f
+                }
+            }
+
+            val volAuto = automationPoints.filter { it.trackId == track.id && it.paramKey == AutomationParam.VOLUME.key }
+            val panAuto = automationPoints.filter { it.trackId == track.id && it.paramKey == AutomationParam.PAN.key }
+            val reverbAuto = automationPoints.filter { it.trackId == track.id && it.paramKey == AutomationParam.REVERB.key }
+            val bassAuto = automationPoints.filter { it.trackId == track.id && it.paramKey == AutomationParam.BASS.key }
+
+            // Apply per-track Audio Engine V4.2 FX chain (mean automation level drives static FX safely)
             val fx = TrackFxSettings(
                 eqLowDb = track.eqLowDb,
                 eqMidDb = track.eqMidDb,
                 eqHighDb = track.eqHighDb,
                 graphicEqBandsDb = DspEffects.parseGraphicEqCsv(track.graphicEqCsv),
-                bassEnhance = track.bassEnhance,
+                bassEnhance = if (bassAuto.isNotEmpty()) bassAuto.map { it.value }.average().toFloat().coerceIn(0f, 1f) else track.bassEnhance,
                 subBassMix = track.subBassMix,
                 compThresholdDb = track.compThresholdDb,
                 compRatio = track.compRatio,
                 compEnabled = track.compEnabled,
-                reverbMix = track.reverbMix,
+                reverbMix = if (reverbAuto.isNotEmpty()) reverbAuto.map { it.value }.average().toFloat().coerceIn(0f, 1f) else track.reverbMix,
                 delayMs = track.delayMs,
                 delayFeedback = track.delayFeedback,
                 delayMix = track.delayMix,
@@ -194,13 +250,34 @@ class MultitrackEngine {
             )
             DspEffects.applyTrackFx(trackL, trackR, sampleRate, fx)
 
-            // Constant-power stereo pan law + track volume
-            val panAngle = ((track.pan.coerceIn(-1f, 1f) + 1f) * 0.25f * PI).toFloat()
-            val gainL = cos(panAngle) * track.volume
-            val gainR = sin(panAngle) * track.volume
-            for (i in 0 until totalFrames) {
-                masterL[i] += trackL[i] * gainL
-                masterR[i] += trackR[i] * gainR
+            // Constant-power stereo pan law + track volume + sample-accurate VOLUME/PAN automation
+            if (volAuto.isEmpty() && panAuto.isEmpty()) {
+                val panAngle = ((track.pan.coerceIn(-1f, 1f) + 1f) * 0.25f * PI).toFloat()
+                val gainL = cos(panAngle) * track.volume
+                val gainR = sin(panAngle) * track.volume
+                for (i in 0 until totalFrames) {
+                    masterL[i] += trackL[i] * gainL
+                    masterR[i] += trackR[i] * gainR
+                }
+            } else {
+                val step = 64
+                var i = 0
+                while (i < totalFrames) {
+                    val tMs = (i.toLong() * 1000L) / sampleRate
+                    val dynVol = sampleAutomation(volAuto, tMs, track.volume).coerceIn(0f, 1.5f)
+                    val dynPan = if (panAuto.isNotEmpty()) {
+                        (sampleAutomation(panAuto, tMs, 0.5f) * 2f - 1f).coerceIn(-1f, 1f)
+                    } else track.pan.coerceIn(-1f, 1f)
+                    val panAngle = ((dynPan + 1f) * 0.25f * PI).toFloat()
+                    val gainL = cos(panAngle) * dynVol
+                    val gainR = sin(panAngle) * dynVol
+                    val end = min(totalFrames, i + step)
+                    for (j in i until end) {
+                        masterL[j] += trackL[j] * gainL
+                        masterR[j] += trackR[j] * gainR
+                    }
+                    i = end
+                }
             }
         }
 
@@ -241,10 +318,20 @@ class MultitrackEngine {
         tracks: List<TrackEntity>,
         clips: List<ClipEntity>,
         startAtMs: Long = _playheadMs.value,
+        midiNotes: List<MidiNoteEntity> = emptyList(),
+        automationPoints: List<AutomationPointEntity> = emptyList(),
     ) {
-        stop()
+        pause()
         playbackJob = scope.launch {
-            val rendered = renderMix(project, tracks, clips, ExportTarget.FULL_MIX, 44100)
+            val rendered = renderMix(
+                project = project,
+                tracks = tracks,
+                clips = clips,
+                target = ExportTarget.FULL_MIX,
+                sampleRate = 44100,
+                midiNotes = midiNotes,
+                automationPoints = automationPoints,
+            )
             val pcm = rendered.pcm
             _totalDurationMs.value = pcm.durationMs
             if (pcm.frameCount <= 100) return@launch
@@ -281,6 +368,10 @@ class MultitrackEngine {
                 var framePos = ((startAtMs.coerceIn(0L, pcm.durationMs) * pcm.sampleRate) / 1000L).toInt()
                     .coerceIn(0, max(0, pcm.frameCount - 1))
 
+                val accentClick = DrumAndKeyboardSynth.generateMetronomeClick(true, pcm.sampleRate)
+                val beatClick = DrumAndKeyboardSynth.generateMetronomeClick(false, pcm.sampleRate)
+                val framesPerBeat = ((60.0 / project.bpm.coerceIn(40f, 240f)) * pcm.sampleRate).toInt().coerceAtLeast(1000)
+
                 while (isActive && _isPlaying.value) {
                     val count = min(chunkFrames, pcm.frameCount - framePos)
                     if (count <= 0) {
@@ -292,13 +383,26 @@ class MultitrackEngine {
                         }
                     }
 
+                    val metroOn = _metronomeEnabled.value
                     var sumL = 0f
                     var sumR = 0f
                     var peakL = 0f
                     var peakR = 0f
                     for (i in 0 until count) {
-                        val l = pcm.left[framePos + i].coerceIn(-1f, 1f)
-                        val r = pcm.right[framePos + i].coerceIn(-1f, 1f)
+                        val absFrame = framePos + i
+                        var l = pcm.left[absFrame]
+                        var r = pcm.right[absFrame]
+                        if (metroOn) {
+                            val beatOffset = absFrame % framesPerBeat
+                            val beatIndex = (absFrame / framesPerBeat) % 4
+                            val clickBuf = if (beatIndex == 0) accentClick else beatClick
+                            if (beatOffset < clickBuf.size) {
+                                l += clickBuf[beatOffset]
+                                r += clickBuf[beatOffset]
+                            }
+                        }
+                        l = l.coerceIn(-1f, 1f)
+                        r = r.coerceIn(-1f, 1f)
                         shortBuf[i * 2] = (l * 32767f).toInt().toShort()
                         shortBuf[i * 2 + 1] = (r * 32767f).toInt().toShort()
                         sumL += l * l
@@ -379,10 +483,15 @@ class MultitrackEngine {
         _playheadMs.value = ms.coerceAtLeast(0L)
     }
 
-    fun stop() {
+    fun pause() {
         _isPlaying.value = false
         playbackJob?.cancel()
         playbackJob = null
         _meterLevels.value = MeterLevels()
+    }
+
+    fun stop() {
+        pause()
+        _playheadMs.value = 0L
     }
 }

@@ -1,30 +1,36 @@
 # Changelog — GOAT Studio
 
+Repository: https://github.com/calvinclaria-app/GoatXr-Studio
+
+## V4.2 — GOAT Audio Engine V4.2
+
+### Added
+- **FL Studio Mobile-Inspired Responsive DAW**:
+  - Landscape 3-column workstation (**Track Mixer**, **Playlist**, **Instrument & FX Rack**), Portrait switchable tabs (`Playlist`, `Mixer`, `Rack`, `Piano Roll`, `Keys & Pads`).
+  - Lower editor modes: **Piano Roll** (16-step MIDI note grid), **Automation Editor** (`VOLUME`, `PAN`, `REVERB`, `BASS` curve canvas), **Wave Editor** (waveform display, gain, fade-in/out), and **Mixer**.
+  - **Touch Keyboard & 8-Pad Drum Kit**: velocity, octave switch, real synthesized preview, and live MIDI recording into tracks.
+  - **Upgraded Transport**: Play/Pause, Stop, Rewind, Loop, **audible Metronome click**, BPM control, position readout, and stereo VU meter.
+- **Pop & EDM Style & Tempo Templates**:
+  - Pop: *Malbora Kazım (Retro Sinematik)*, *Ariana Grande*, *Taylor Swift*, *Charli XCX*, *Fifth Harmony*.
+  - EDM: *Pitbull*, *Justin Bieber*, *Sean Paul*.
+  - Configurable BPM ranges, swing, drum/bass/synth guidance, vocal range, harmonies, EQ, and FX chain (strictly arrangement guidance; no voice cloning).
+- **Automatic FX Preset Library**: 11 real DSP preset packs with non-destructive auto-recommendation, custom preset persistence (Room), duplication, and reset-to-flat.
+- **Capability-Aware 40-Stem Separation Hub**: Full 40-stem category matrix with honest per-model capability flags (`GOAT Local DSP 4-Stem`, `Demucs HT-6`, `MDX-Net HQ`, `BS-Roformer`, `External 40-Stem API`) and stem preview playback.
+- **Model Hub & Zero-Secret Config Snippets**: Open-weight model catalogue, hardware/storage check, real **SHA-256** verification (`MessageDigest`), model removal, and secret-free provider setup snippets.
+- **External Song References (YouTube & Spotify)**: Separate metadata & official link manager with strict no-ripping / no-DRM-bypass policy and local SAF audio import.
+- **Region & Legal Availability Settings**: User-selectable country/region with zero location permissions and explicit guarantee never to block on nationality, language, or German locale.
+- **Non-Destructive Room Migration `2 -> 3`**: Added `midi_notes`, `automation_points`, `custom_fx_presets`, `local_models`, and `external_references` while preserving all existing V1/V2 user data.
+- **Extended ZIP Backup v3**: Archives MIDI notes, automation points, custom FX presets, and external references alongside tracks, clips, and audio (zero secrets).
+- **CI/CD & Open Source**: Added canonical Apache-2.0 `LICENSE`, comprehensive `README.md`, and `.github/workflows/android-apk.yml`.
+
+### Fixed
+- Corrected repository URL from `GoatXr-Studuo` to `https://github.com/calvinclaria-app/GoatXr-Studio` in `AboutOpenSourceScreen` and `CHANGELOG.md`.
+- Added explicit `supportsAudioGeneration` honesty indicators to prevent text-only LLM providers from implying vocal audio rendering.
+
+---
+
 ## V2.0 — Powered by GOAT Audio Engine V3
 
 ### Added
-- **GOAT Audio Engine V3 Orchestration**: Modular registry supporting 7 providers (`Local AI / DSP`, `Google Gemini (Firebase AI Logic)`, `ChatGPT / OpenAI`, `Suno Official MCP`, `ACE Music`, `Model A Local Slot`, and `Model B Custom External API`) with live connection status indicators, cost tier badges, official documentation links, device compatibility check, output validation, and cancellable processing queue.
-- **Transparent Paid API Approval Gate**: External billed API requests require explicit user approval before network execution.
-- **Turkish Default Localization + English Switch**: Full Turkish (`tr`) default UI localization with instant English (`en`) switching in Settings → Interface Language.
-- **Malbora Kazım Launch Screen**: Dark obsidian & gold cinematic boot screen with animated waveform visualizer, responsive portrait/landscape layout, tap-to-skip, and session-stable rotating original humorous sayings (explicitly disclaimed as original inspired lines, not film dialogue).
-- **Instruments, Bass Enhancer, 7-Band Graphic EQ & Extended FX Rack**:
-  - Real-time synthesized polyphonic/monophonic instrument (`Sine`, `Sawtooth`, `Square`, `Triangle`, ADSR, low-pass filter, LFO vibrato, sub-octave layer, presets, preview playback, and direct render to DAW track).
-  - Bass Enhancer + Sub-Bass harmonic generator + Analog Saturation drive.
-  - 7-Band Graphic EQ (`60 Hz` – `12 kHz`) with real-time bar curve visualization and presets (`Flat`, `Vocal Presence`, `Warm Bass`, `Club Punch`, `Airy Master`).
-  - Extended DSP effects: Noise Gate / Reduction, Stereo Chorus, Ping-Pong Delay, Schroeder Reverb, Dynamics Compressor, and Mid/Side Stereo Width.
-- **Audio Tools**:
-  - Local DSP Stem Separation (`Vocals`, `Instrumental`, `Bass`, `Drums`) with one-tap Add to DAW & Share.
-  - Batch Audio Format Converter (SAF multi-file picker, WAV 16/24-bit, RFC 9639 FLAC, Mono/Stereo, Sample Rate conversion) with honest lossy MP3→WAV quality disclosure.
-- **Export & Full Project ZIP Backup**:
-  - Added Stereo/Mono downmix, Peak/LUFS Loudness Normalization, and single-track stem export.
-  - Unified Full Project ZIP Backup & Restore (`GOAT_PROJECT_BACKUP.zip` containing `project.json`, `audio/`, `vocals/`, `beats/`, `stems/`, `effects/`, `assets/`, `metadata/`) with Zip Slip path traversal protection, missing-file reporting, and strict exclusion of API keys/tokens/secrets.
-- **DAW & Project Upgrades**:
-  - Non-destructive Room DB migration `1 -> 2` preserving all V1.0 user data.
-  - Project Rename dialog, Project Duplicate, Timeline Markers strip, Snap-to-Grid toggle, and Track grouping/routing readouts.
-  - Expanded track types (`AI Vocal`, `Recorded Vocal`, `Bass`, `Synth`, `Drums`, `FX / Send`, `Imported Audio`).
-- **About & Open Source Declaration**: Dedicated screen linking `https://github.com/calvinclaria-app/GoatXr-Studuo` with Apache License 2.0 app declaration, third-party dependency licenses, and separate model/API licensing notice.
-
-### Known Honest Limitations
-- Android does not ship a built-in native MP3 encoder. GOAT Studio exports true lossless WAV (16/24-bit), RFC 9639 FLAC, and hardware AAC/M4A without faking extensions.
-- Local Stem Separation uses on-device DSP Mid/Side + multiband transient separation rather than bundled neural Demucs weights.
-- Suno MCP (`https://api.suno.com/mcp`) and ACE Music (`https://acemusic.ai/api-docs/`) require user-provided authorized credentials; prompt export remains free.
+- **GOAT Audio Engine V3 Orchestration**: Modular 7-provider registry with connection badges, cost tiers, docs links, device compatibility check, output validation, and cancellable processing queue.
+- **Transparent Paid API Approval Gate**, **Turkish default + English switch**, **Malbora Kazım launch screen**, **Synth/Bass/7-band EQ/FX Rack**, **Local 4-stem separation & batch format converter**, and **Portable ZIP backup/restore**.

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CallSplit
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.UploadFile
@@ -52,8 +53,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ai.StemSeparationCatalogue
 import com.example.audio.ConvertedAudioResult
 import com.example.audio.SeparatedStemsResult
+import com.example.core.AppLanguage
 import com.example.core.GoatStrings
 import com.example.domain.ExportFormat
 import com.example.domain.TrackType
@@ -81,7 +85,14 @@ fun AudioToolsScreen(
     onAddStemToDaw: (File, String, TrackType) -> Unit,
     onBatchConvert: (List<Uri>, ExportFormat, Int, Boolean) -> Unit,
     onBuildShareIntent: (String, String) -> Intent,
+    onPreviewStemFile: (String) -> Unit = {},
 ) {
+    val isTr = strings.lang == AppLanguage.TR
+    var selectedStemModelId by remember { mutableStateOf("local_dsp_4stem") }
+    var showAll40Taxonomy by remember { mutableStateOf(false) }
+    val selectedStemModel = remember(selectedStemModelId) {
+        StemSeparationCatalogue.models.firstOrNull { it.id == selectedStemModelId } ?: StemSeparationCatalogue.models.first()
+    }
     val context = LocalContext.current
     var targetFormat by remember { mutableStateOf(ExportFormat.WAV_16) }
     var targetSampleRate by remember { mutableIntStateOf(44100) }
@@ -119,7 +130,65 @@ fun AudioToolsScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(strings.toolsSepSub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+                // Capability-aware Model Selector (40-Stem Architecture)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    StemSeparationCatalogue.models.forEach { m ->
+                        FilterChip(
+                            selected = selectedStemModelId == m.id,
+                            onClick = { selectedStemModelId = m.id },
+                            label = { Text("${m.name} (${m.supportedStemIds.size})") },
+                            modifier = Modifier.testTag("stem_model_${m.id}"),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = StudioRack,
+                    border = BorderStroke(1.dp, if (selectedStemModel.isAvailableLocally) StudioEmerald.copy(alpha = 0.45f) else StudioAmber.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(
+                            "${selectedStemModel.architecture} • ${selectedStemModel.supportedStemIds.size}/40 stems • ${selectedStemModel.license}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = MonoFontFamily),
+                            color = if (selectedStemModel.isAvailableLocally) StudioEmerald else StudioAmber,
+                        )
+                        Text(
+                            if (isTr) selectedStemModel.notesTr else selectedStemModel.notesEn,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        OutlinedButton(
+                            onClick = { showAll40Taxonomy = !showAll40Taxonomy },
+                            modifier = Modifier.height(36.dp).testTag("toggle_40_stem_matrix"),
+                        ) {
+                            Text(if (showAll40Taxonomy) (if (isTr) "40 Kategoriyi Gizle" else "Hide 40 Categories") else (if (isTr) "40 Stem Kategorisini Göster" else "Show 40-Stem Matrix"), fontSize = 11.sp)
+                        }
+                        if (showAll40Taxonomy) {
+                            Spacer(Modifier.height(6.dp))
+                            val grouped = StemSeparationCatalogue.all40Stems.groupBy { it.group }
+                            grouped.forEach { (grp, list) ->
+                                Text("$grp:", style = MaterialTheme.typography.labelSmall, color = StudioCyan, fontWeight = FontWeight.Bold)
+                                Text(
+                                    list.joinToString(" • ") { s ->
+                                        val ok = s.id in selectedStemModel.supportedStemIds
+                                        val lbl = if (isTr) s.labelTr else s.labelEn
+                                        if (ok) "✓ $lbl" else "○ $lbl"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { stemPicker.launch(arrayOf("audio/*", "application/ogg")) },
@@ -171,6 +240,9 @@ fun AudioToolsScreen(
                                         Text("${file.length() / 1024} KB • WAV", style = MaterialTheme.typography.labelSmall.copy(fontFamily = MonoFontFamily), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(onClick = { onPreviewStemFile(file.absolutePath) }) {
+                                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Preview $label stem", tint = StudioEmerald, modifier = Modifier.size(20.dp))
+                                        }
                                         OutlinedButton(onClick = { onAddStemToDaw(file, "${lastStems.sourceName.take(16)} [$label]", type) }) {
                                             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
                                             Spacer(Modifier.width(4.dp))

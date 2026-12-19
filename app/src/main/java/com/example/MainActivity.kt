@@ -42,7 +42,12 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.CreateNewFolder
@@ -51,9 +56,12 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -103,19 +111,24 @@ import com.example.domain.StudioDestination
 import com.example.domain.TrackType
 import com.example.ui.StudioViewModel
 import com.example.ui.components.StudioStatusStrip
+import com.example.core.AppLanguage
 import com.example.ui.screens.AboutOpenSourceScreen
 import com.example.ui.screens.AiProviderManagerScreen
 import com.example.ui.screens.AudioToolsScreen
 import com.example.ui.screens.BeatAnalyzerScreen
 import com.example.ui.screens.BootSplashScreen
 import com.example.ui.screens.ExportAndBackupScreen
+import com.example.ui.screens.ExternalReferencesScreen
+import com.example.ui.screens.FxPresetLibraryScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InstrumentsAndEqScreen
+import com.example.ui.screens.ModelHubScreen
 import com.example.ui.screens.ModelLabScreen
 import com.example.ui.screens.MultitrackDawScreen
 import com.example.ui.screens.NewProjectScreen
 import com.example.ui.screens.ProjectsScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.StyleTemplatesScreen
 import com.example.ui.screens.VocalStudioScreen
 import com.example.ui.theme.GoatStudioTheme
 import com.example.ui.theme.StudioAmber
@@ -159,6 +172,10 @@ private fun labelFor(dest: StudioDestination, s: GoatStrings): String = when (de
     StudioDestination.DAW -> s.navDaw
     StudioDestination.INSTRUMENTS -> s.navInstruments
     StudioDestination.AUDIO_TOOLS -> s.navAudioTools
+    StudioDestination.STYLE_TEMPLATES -> s.navStyleTemplates
+    StudioDestination.FX_PRESETS -> s.navFxPresets
+    StudioDestination.MODEL_HUB -> s.navModelHub
+    StudioDestination.EXTERNAL_REFS -> s.navExternalRefs
     StudioDestination.EXPORT_BACKUP -> s.navExport
     StudioDestination.SETTINGS -> s.navSettings
     StudioDestination.ABOUT -> s.navAbout
@@ -172,16 +189,20 @@ private val ALL_NAV_GROUPS = listOf(
     ),
     "AI STUDIO" to listOf(
         NavItemSpec(StudioDestination.AI_MODELS, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+        NavItemSpec(StudioDestination.MODEL_HUB, Icons.Rounded.Memory, Icons.Outlined.Memory),
+        NavItemSpec(StudioDestination.STYLE_TEMPLATES, Icons.Rounded.Style, Icons.Outlined.Style),
         NavItemSpec(StudioDestination.VOCAL_STUDIO, Icons.Rounded.Mic, Icons.Outlined.Mic),
         NavItemSpec(StudioDestination.ANALYZER, Icons.Rounded.GraphicEq, Icons.Outlined.GraphicEq),
         NavItemSpec(StudioDestination.MODEL_LAB, Icons.Rounded.Science, Icons.Outlined.Science),
     ),
     "DAW" to listOf(
         NavItemSpec(StudioDestination.DAW, Icons.Rounded.Tune, Icons.Outlined.Tune),
+        NavItemSpec(StudioDestination.FX_PRESETS, Icons.Rounded.AutoFixHigh, Icons.Outlined.AutoFixHigh),
         NavItemSpec(StudioDestination.INSTRUMENTS, Icons.Rounded.Equalizer, Icons.Outlined.Equalizer),
     ),
     "TOOLS" to listOf(
         NavItemSpec(StudioDestination.AUDIO_TOOLS, Icons.Rounded.Build, Icons.Outlined.Build),
+        NavItemSpec(StudioDestination.EXTERNAL_REFS, Icons.Rounded.Link, Icons.Outlined.Link),
         NavItemSpec(StudioDestination.EXPORT_BACKUP, Icons.Rounded.Download, Icons.Outlined.Download),
     ),
     "SETTINGS" to listOf(
@@ -259,6 +280,14 @@ fun GoatStudioApp(vm: StudioViewModel = viewModel()) {
     val convertedResults by vm.convertedResults.collectAsStateWithLifecycle()
     val benchRunning by vm.benchmarkRunning.collectAsStateWithLifecycle()
     val benchDelta by vm.lastBenchmarkDelta.collectAsStateWithLifecycle()
+    // V4.2 state flows
+    val midiNotes by vm.activeMidiNotes.collectAsStateWithLifecycle()
+    val automationPoints by vm.activeAutomationPoints.collectAsStateWithLifecycle()
+    val metronomeEnabled by vm.metronomeEnabled.collectAsStateWithLifecycle()
+    val customFxPresets by vm.customFxPresets.collectAsStateWithLifecycle()
+    val activeFxPresetId by vm.selectedFxPresetId.collectAsStateWithLifecycle()
+    val localModels by vm.localModels.collectAsStateWithLifecycle()
+    val externalRefs by vm.externalReferences.collectAsStateWithLifecycle()
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -332,7 +361,7 @@ fun GoatStudioApp(vm: StudioViewModel = viewModel()) {
                         )
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text("GOAT STUDIO V2.0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("GOAT STUDIO V4.2", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(strings.engineBadge, style = MaterialTheme.typography.labelSmall, color = StudioAmber)
                         }
                     }
@@ -633,6 +662,22 @@ fun GoatStudioApp(vm: StudioViewModel = viewModel()) {
                                         onExport = { f, t, sr, br -> vm.exportCurrentProject(f, t, sr, br) },
                                         onBuildShareIntent = vm::buildShareIntent,
                                         onLoadReferenceSession = vm::loadPlayableReferenceSession,
+                                        isTr = settings.language == AppLanguage.TR,
+                                        midiNotes = midiNotes,
+                                        automationPoints = automationPoints,
+                                        metronomeEnabled = metronomeEnabled,
+                                        onStopPlayback = vm::stopPlayback,
+                                        onRewind = vm::rewindPlayback,
+                                        onToggleMetronome = vm::toggleMetronome,
+                                        onUpdateBpm = vm::updateProjectBpm,
+                                        onToggleMidiNote = vm::toggleMidiNote,
+                                        onClearTrackMidi = vm::clearMidiForTrack,
+                                        onTriggerKey = vm::triggerPianoKey,
+                                        onTriggerDrum = vm::triggerDrumPad,
+                                        onAddAutomationPoint = vm::addAutomationPoint,
+                                        onClearAutomation = vm::clearAutomation,
+                                        onApplyFxPreset = vm::applyFxPresetToTrack,
+                                        onOpenFxLibrary = { vm.navigate(StudioDestination.FX_PRESETS) },
                                     )
                                     StudioDestination.INSTRUMENTS -> InstrumentsAndEqScreen(
                                         strings = strings,
@@ -651,6 +696,41 @@ fun GoatStudioApp(vm: StudioViewModel = viewModel()) {
                                         onAddStemToDaw = vm::addStemFileToDaw,
                                         onBatchConvert = vm::batchConvertUris,
                                         onBuildShareIntent = vm::buildShareIntent,
+                                        onPreviewStemFile = vm::previewAudioFile,
+                                    )
+                                    StudioDestination.STYLE_TEMPLATES -> StyleTemplatesScreen(
+                                        strings = strings,
+                                        activeProjectName = activeProject?.name,
+                                        onApplyTemplate = vm::applyStyleTemplate,
+                                    )
+                                    StudioDestination.FX_PRESETS -> FxPresetLibraryScreen(
+                                        strings = strings,
+                                        tracks = activeTracks,
+                                        customPresets = customFxPresets,
+                                        activePresetId = activeFxPresetId,
+                                        onApplyPreset = vm::applyFxPresetToTrack,
+                                        onSaveCustomPreset = vm::saveCustomFxPreset,
+                                        onDeleteCustomPreset = vm::deleteCustomFxPreset,
+                                    )
+                                    StudioDestination.MODEL_HUB -> ModelHubScreen(
+                                        strings = strings,
+                                        models = localModels,
+                                        deviceReport = vm.deviceCompatibility,
+                                        availableStorageBytes = vm.availableStorageBytes(),
+                                        onImportModelFile = vm::importLocalModelWeights,
+                                        onVerifyModel = vm::verifyInstalledModel,
+                                        onRemoveModel = vm::removeLocalModelFile,
+                                        onShowMessage = vm::showToast,
+                                    )
+                                    StudioDestination.EXTERNAL_REFS -> ExternalReferencesScreen(
+                                        strings = strings,
+                                        references = externalRefs,
+                                        onAddReference = vm::addExternalReference,
+                                        onDeleteReference = vm::deleteExternalReference,
+                                        onImportAuthorizedLocalAudio = { uri ->
+                                            vm.importBeatFromUri(uri, RightsDeclaration.OWN_ORIGINAL)
+                                            vm.navigate(StudioDestination.DAW)
+                                        },
                                     )
                                     StudioDestination.EXPORT_BACKUP -> ExportAndBackupScreen(
                                         strings = strings,

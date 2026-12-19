@@ -11,6 +11,10 @@ enum class StudioDestination(val label: String, val route: String) {
     DAW("Multitrack DAW", "daw"),
     INSTRUMENTS("Bass, Synth & EQ", "instruments"),
     AUDIO_TOOLS("Audio Tools", "audio_tools"),
+    STYLE_TEMPLATES("Style Templates", "style_templates"),
+    FX_PRESETS("FX Presets", "fx_presets"),
+    MODEL_HUB("Model Hub", "model_hub"),
+    EXTERNAL_REFS("External Refs", "external_refs"),
     EXPORT_BACKUP("Export & ZIP", "export_backup"),
     SETTINGS("Settings", "settings"),
     ABOUT("About & Open Source", "about"),
@@ -54,17 +58,26 @@ enum class AiProviderType(
     val costTier: CostTier,
     val officialDocsUrl: String? = null,
     val requiresApiKey: Boolean = false,
+    val supportsAudioGeneration: Boolean = false,
+    val authMethods: String = "Local",
+    val capabilitySummary: String = "Text/analysis only",
 ) {
     LOCAL_DSP_ONLY(
         label = "Local AI / DSP",
         badge = "Free • On-Device",
         costTier = CostTier.FREE_LOCAL,
+        supportsAudioGeneration = false,
+        authMethods = "No auth (offline DSP)",
+        capabilitySummary = "Real DSP FX, alignment, 4-stem separation & synthesis",
     ),
     GEMINI_AI_LOGIC(
         label = "Google Gemini",
         badge = "Firebase AI Logic",
         costTier = CostTier.PROVIDER_CREDITS,
         officialDocsUrl = "https://ai.google.dev/gemini-api/docs",
+        supportsAudioGeneration = false,
+        authMethods = "Option A: Firebase App Check (no key)",
+        capabilitySummary = "Lyrics, blueprints, mix diagnostics & analysis (text only — no vocal audio render)",
     ),
     OPENAI_COMPATIBLE(
         label = "ChatGPT / OpenAI",
@@ -72,6 +85,9 @@ enum class AiProviderType(
         costTier = CostTier.EXTERNAL_API_BILLING,
         officialDocsUrl = "https://platform.openai.com/docs",
         requiresApiKey = true,
+        supportsAudioGeneration = false,
+        authMethods = "Option B: Official API key (Plus ≠ API)",
+        capabilitySummary = "Lyrics, structure & mix advice (text only — no vocal audio render)",
     ),
     SUNO_WORKFLOW(
         label = "Suno (MCP)",
@@ -79,6 +95,9 @@ enum class AiProviderType(
         costTier = CostTier.PROVIDER_CREDITS,
         officialDocsUrl = "https://api.suno.com/mcp",
         requiresApiKey = true,
+        supportsAudioGeneration = true,
+        authMethods = "Option A/B: Authorized MCP token",
+        capabilitySummary = "Authorized song/vocal generation bridge when token is connected",
     ),
     ACE_MUSIC(
         label = "ACE Music",
@@ -86,17 +105,26 @@ enum class AiProviderType(
         costTier = CostTier.EXTERNAL_API_BILLING,
         officialDocsUrl = "https://acemusic.ai/api-docs/",
         requiresApiKey = true,
+        supportsAudioGeneration = true,
+        authMethods = "Option B: Official API key",
+        capabilitySummary = "External audio generation API (requires active credits & docs mapping)",
     ),
     LOCAL_MODEL_A(
         label = "Model A (Local Slot)",
         badge = "Local Weight Adapter",
         costTier = CostTier.FREE_LOCAL,
+        supportsAudioGeneration = false,
+        authMethods = "Option C: Local verified model weights",
+        capabilitySummary = "Slot for user-installed open-weight separation/inference models",
     ),
     EXTERNAL_MODEL_B(
         label = "Model B (External API)",
         badge = "Custom REST Adapter",
         costTier = CostTier.EXTERNAL_API_BILLING,
         requiresApiKey = true,
+        supportsAudioGeneration = false,
+        authMethods = "Option B: Endpoint URL + API key",
+        capabilitySummary = "OpenAI-compatible custom endpoint (text/reasoning adapter)",
     ),
 }
 
@@ -295,3 +323,33 @@ sealed interface AiTaskState<out T> {
     data class Success<T>(val data: T) : AiTaskState<T>
     data class Error(val message: String) : AiTaskState<Nothing>
 }
+
+enum class DawEditorMode(val labelTr: String, val labelEn: String) {
+    PIANO_ROLL("Piano Roll", "Piano Roll"),
+    AUTOMATION("Otomasyon", "Automation"),
+    WAVE_EDITOR("Dalga Editör", "Wave Editor"),
+    MIXER("Mikser", "Mixer"),
+}
+
+enum class DawPortraitPanel(val labelTr: String, val labelEn: String) {
+    PLAYLIST("Playlist", "Playlist"),
+    MIXER("Mikser", "Mixer"),
+    RACK("Rack", "Rack"),
+    PIANO_ROLL("Piano Roll", "Piano Roll"),
+    PADS("Tuş & Pad", "Keys & Pads"),
+}
+
+enum class AutomationParam(val key: String, val labelTr: String, val labelEn: String) {
+    VOLUME("VOLUME", "Ses (Volume)", "Volume"),
+    PAN("PAN", "Pan (L/R)", "Pan (L/R)"),
+    REVERB("REVERB", "Reverb Mix", "Reverb Mix"),
+    BASS("BASS", "Bas Güçlendirme", "Bass Enhance"),
+}
+
+data class RegionComplianceProfile(
+    val countryCode: String,
+    val countryName: String,
+    val localEditingAllowed: Boolean = true,
+    val providerNotes: Map<AiProviderType, String> = emptyMap(),
+)
+

@@ -221,6 +221,12 @@ fun AiProviderManagerScreen(
                 Spacer(Modifier.height(8.dp))
                 Text(info.statusDetail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
+                Text(
+                    "${p.authMethods} • ${if (p.supportsAudioGeneration) (if (strings.lang == AppLanguage.TR) "Ses Üretimi: Destekli (API)" else "Audio Render: API-capable") else (if (strings.lang == AppLanguage.TR) "Metin/Analiz (vokal ses üretmez)" else "Text/Analysis only (no vocal render)")}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = MonoFontFamily),
+                    color = if (p.supportsAudioGeneration) StudioEmerald else StudioAmber,
+                )
+                Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

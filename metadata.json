@@ -1,6 +1,6 @@
 {
   "name": "GOAT Studio",
-  "description": "GOAT Studio V2.0 powered by GOAT Audio Engine V3 — multilingual AI music production, vocal alignment, multitrack DAW, audio tools, instruments, and full ZIP backup without subscriptions.",
+  "description": "GOAT Studio V4.2 powered by GOAT Audio Engine V4.2 — FL-style responsive mobile DAW, MIDI Piano Roll, Drum Pads, Pop & EDM style templates, FX preset library, 40-stem capability hub, Model Hub, external song references, and subscription-free local production.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

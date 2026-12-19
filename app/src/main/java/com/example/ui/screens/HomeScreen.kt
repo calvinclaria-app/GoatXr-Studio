@@ -405,6 +405,42 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f).testTag("tile_model_lab"),
                     )
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ModuleTile(
+                        title = strings.navStyleTemplates,
+                        subtitle = "Pop & EDM BPM range presets",
+                        icon = Icons.Rounded.AutoAwesome,
+                        accent = StudioAmber,
+                        onClick = { onNavigate(StudioDestination.STYLE_TEMPLATES) },
+                        modifier = Modifier.weight(1f).testTag("tile_style_templates"),
+                    )
+                    ModuleTile(
+                        title = strings.navFxPresets,
+                        subtitle = "11 DSP packs & custom save",
+                        icon = Icons.Rounded.Tune,
+                        accent = StudioCyan,
+                        onClick = { onNavigate(StudioDestination.FX_PRESETS) },
+                        modifier = Modifier.weight(1f).testTag("tile_fx_presets"),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ModuleTile(
+                        title = strings.navModelHub,
+                        subtitle = "SHA-256 & safe snippets",
+                        icon = Icons.Rounded.Verified,
+                        accent = StudioEmerald,
+                        onClick = { onNavigate(StudioDestination.MODEL_HUB) },
+                        modifier = Modifier.weight(1f).testTag("tile_model_hub"),
+                    )
+                    ModuleTile(
+                        title = strings.navExternalRefs,
+                        subtitle = "YouTube & Spotify links only",
+                        icon = Icons.Rounded.AudioFile,
+                        accent = StudioViolet,
+                        onClick = { onNavigate(StudioDestination.EXTERNAL_REFS) },
+                        modifier = Modifier.weight(1f).testTag("tile_external_refs"),
+                    )
+                }
             }
         }
 

@@ -49,7 +49,7 @@ import com.example.ui.theme.StudioHairline
 import com.example.ui.theme.StudioObsidian
 import com.example.ui.theme.StudioRack
 
-private const val REPO_URL = "https://github.com/calvinclaria-app/GoatXr-Studuo"
+private const val REPO_URL = "https://github.com/calvinclaria-app/GoatXr-Studio"
 
 @Composable
 fun AboutOpenSourceScreen(strings: GoatStrings) {
@@ -80,8 +80,8 @@ fun AboutOpenSourceScreen(strings: GoatStrings) {
                     )
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text("GOAT Studio V2.0", style = MaterialTheme.typography.titleLarge, color = StudioAmber)
-                        Text("Powered by GOAT Audio Engine V3.0", style = MaterialTheme.typography.labelMedium, color = StudioCyan)
+                        Text("GOAT Studio V4.2", style = MaterialTheme.typography.titleLarge, color = StudioAmber)
+                        Text("Powered by GOAT Audio Engine V4.2", style = MaterialTheme.typography.labelMedium, color = StudioCyan)
                         Text(strings.aboutLicenseTitle, style = MaterialTheme.typography.bodySmall, color = StudioEmerald)
                     }
                 }
@@ -169,19 +169,19 @@ fun AboutOpenSourceScreen(strings: GoatStrings) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     if (strings.lang == AppLanguage.TR) {
-                        "• GOAT Audio Engine V3: 7 modüler AI sağlayıcı adaptörü, ücretli API onay kapısı ve işlem kuyruğu.\n" +
-                            "• Türkçe varsayılan arayüz + İngilizce dil geçişi.\n" +
-                            "• Malbora Kazım ilhamlı özgün açılış ekranı (oturum başına sabit söz).\n" +
-                            "• Synth osilatör, Bas Enhancer, 7-Bant Grafik EQ, Chorus, Saturation, Noise Gate & Stereo Width.\n" +
-                            "• Ses Araçları: Yerel DSP stem ayırma ve toplu format dönüştürücü.\n" +
-                            "• Tam Proje ZIP Yedekleme & Geri Yükleme (API anahtarsız taşınabilir arşiv)."
+                        "• FL Studio Mobile ilhamlı responsive DAW (Yatay 3-sütun Mikser/Playlist/Rack, Dikey sekmeli panel).\n" +
+                            "• Piano Roll MIDI editörü, Otomasyon eğrileri, Dalga Editörü, Dokunmatik Klavye & 8 Drum Pad.\n" +
+                            "• Pop & EDM Stil ve Tempo Şablonları (Malbora Kazım dahil — BPM aralıklı, klonlamasız).\n" +
+                            "• 11 gerçek DSP FX Preset paketi + özel preset kaydetme ve otomatik öneri.\n" +
+                            "• 40-stem kategori yetenek haritalı Ses Araçları (Yerel DSP 4-stem dürüst bildirimiyle).\n" +
+                            "• Model Hub (SHA-256 doğrulama, gizli anahtarsız config kopyalama) ve Harici Referanslar (YouTube/Spotify yalnızca link)."
                     } else {
-                        "• GOAT Audio Engine V3: 7 modular AI provider adapters, paid API confirmation gate, and job queue.\n" +
-                            "• Turkish default localization + instant English language switch.\n" +
-                            "• Malbora Kazım-inspired cinematic boot screen (session-stable quote).\n" +
-                            "• Synth oscillator, Bass Enhancer, 7-Band Graphic EQ, Chorus, Saturation, Noise Gate & Stereo Width.\n" +
-                            "• Audio Tools: Local DSP stem separation & batch audio format converter.\n" +
-                            "• Full Project ZIP Backup & Restore (portable archive without secrets)."
+                        "• FL Studio Mobile-inspired responsive DAW (Landscape 3-pane Mixer/Playlist/Rack, Portrait tabs).\n" +
+                            "• Piano Roll MIDI editor, Automation curves, Wave Editor, Touch Keyboard & 8 Drum Pads.\n" +
+                            "• Pop & EDM Style & Tempo Templates (incl. Malbora Kazım — BPM ranges, no cloning).\n" +
+                            "• 11 real DSP FX Preset packs + custom preset saving & smart auto-recommendation.\n" +
+                            "• Capability-aware 40-stem Separation Hub (honest 4-stem local DSP disclosure).\n" +
+                            "• Model Hub (SHA-256 verification, zero-secret config snippets) & External Refs (links only)."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -195,7 +195,7 @@ fun AboutOpenSourceScreen(strings: GoatStrings) {
                 Text(strings.aboutCreditsTitle, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "GOAT Studio Community • calvinclaria-app/GoatXr-Studuo\n" +
+                    "GOAT Studio Community • calvinclaria-app/GoatXr-Studio\n" +
                         (if (strings.lang == AppLanguage.TR)
                             "Zorunlu abonelik yok. Yapay dışa aktarım kilidi yok. Önce yerel ve açık kaynak işleme."
                         else

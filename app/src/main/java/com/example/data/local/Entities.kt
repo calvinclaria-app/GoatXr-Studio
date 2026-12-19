@@ -178,3 +178,103 @@ data class ExportHistoryEntity(
     val fileSizeBytes: Long,
     val createdAtMs: Long = System.currentTimeMillis(),
 )
+
+@Entity(
+    tableName = "midi_notes",
+    foreignKeys = [
+        ForeignKey(
+            entity = TrackEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["trackId"],
+            onDelete = ForeignKey.CASCADE,
+        )
+    ],
+    indices = [Index("trackId")]
+)
+data class MidiNoteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val trackId: Long,
+    val pitch: Int, // MIDI note number (36..84)
+    val startMs: Long,
+    val durationMs: Long = 250L,
+    val velocity: Float = 0.85f,
+    val instrumentKind: String = "SYNTH", // SYNTH or DRUM
+)
+
+@Entity(
+    tableName = "automation_points",
+    foreignKeys = [
+        ForeignKey(
+            entity = TrackEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["trackId"],
+            onDelete = ForeignKey.CASCADE,
+        )
+    ],
+    indices = [Index("trackId")]
+)
+data class AutomationPointEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val trackId: Long,
+    val paramKey: String, // VOLUME, PAN, REVERB, BASS
+    val timeMs: Long,
+    val value: Float, // normalized 0..1 (PAN mapped -1..1 during render)
+)
+
+@Entity(tableName = "custom_fx_presets")
+data class CustomFxPresetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val category: String, // VOCAL, BASS, MIX, CREATIVE, MASTER
+    val description: String = "",
+    val eqLowDb: Float = 0f,
+    val eqMidDb: Float = 0f,
+    val eqHighDb: Float = 0f,
+    val graphicEqCsv: String = "0,0,0,0,0,0,0",
+    val bassEnhance: Float = 0f,
+    val subBassMix: Float = 0f,
+    val compThresholdDb: Float = -14f,
+    val compRatio: Float = 2.5f,
+    val compEnabled: Boolean = false,
+    val reverbMix: Float = 0f,
+    val delayMs: Float = 260f,
+    val delayFeedback: Float = 0.28f,
+    val delayMix: Float = 0f,
+    val chorusMix: Float = 0f,
+    val saturationDrive: Float = 0f,
+    val stereoWidth: Float = 1.0f,
+    val noiseGateDb: Float = -72f,
+    val limiterCeilingDb: Float = -0.3f,
+    val limiterEnabled: Boolean = true,
+    val createdAtMs: Long = System.currentTimeMillis(),
+)
+
+@Entity(tableName = "local_models")
+data class LocalModelEntity(
+    @PrimaryKey val modelId: String,
+    val displayName: String,
+    val version: String,
+    val category: String, // STEM_SEPARATOR, VOCAL_MODEL, DSP_ENGINE
+    val description: String,
+    val license: String,
+    val sizeBytes: Long,
+    val expectedSha256: String,
+    val verifiedSha256: String = "",
+    val localPath: String = "",
+    val status: String = "CATALOG", // CATALOG, INSTALLED, VERIFIED, CORRUPT
+    val minRamMb: Long = 1024L,
+    val updatedAtMs: Long = System.currentTimeMillis(),
+)
+
+@Entity(tableName = "external_references")
+data class ExternalReferenceEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val projectId: Long? = null,
+    val platform: String, // YOUTUBE, SPOTIFY, OTHER
+    val title: String,
+    val artist: String = "",
+    val url: String,
+    val notes: String = "",
+    val createdAtMs: Long = System.currentTimeMillis(),
+)
+

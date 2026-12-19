@@ -13,6 +13,7 @@ import com.example.ai.CustomExternalAdapter
 import com.example.ai.DeviceCompatibilityReport
 import com.example.ai.GeminiAiLogicProvider
 import com.example.ai.LocalDspInsightProvider
+import com.example.ai.ModelHubManager
 import com.example.ai.MusicAiProvider
 import com.example.ai.OpenAiCompatibleProvider
 import com.example.ai.ProviderCredentials
@@ -22,6 +23,8 @@ import com.example.audio.AudioToolsEngine
 import com.example.audio.BeatVocalAnalyzer
 import com.example.audio.ConvertedAudioResult
 import com.example.audio.DawSnapshot
+import com.example.audio.DrumAndKeyboardSynth
+import com.example.audio.DrumPadKind
 import com.example.audio.MultitrackEngine
 import com.example.audio.SeparatedStemsResult
 import com.example.audio.StudioDemoGenerator
@@ -39,10 +42,15 @@ import com.example.data.BackupExportResult
 import com.example.data.BackupImportResult
 import com.example.data.ProjectBackupManager
 import com.example.data.local.AnalysisEntity
+import com.example.data.local.AutomationPointEntity
 import com.example.data.local.ClipEntity
+import com.example.data.local.CustomFxPresetEntity
 import com.example.data.local.EvaluationLogEntity
 import com.example.data.local.ExportHistoryEntity
+import com.example.data.local.ExternalReferenceEntity
 import com.example.data.local.GoatDatabase
+import com.example.data.local.LocalModelEntity
+import com.example.data.local.MidiNoteEntity
 import com.example.data.local.ModelVersionEntity
 import com.example.data.local.ProjectEntity
 import com.example.data.local.TrackEntity
@@ -56,12 +64,14 @@ import com.example.domain.EngineJobRecord
 import com.example.domain.ExportFormat
 import com.example.domain.ExportResult
 import com.example.domain.ExportTarget
+import com.example.domain.FxPresetLibrary
 import com.example.domain.MeterLevels
 import com.example.domain.NormalizationMode
 import com.example.domain.ProviderStatusInfo
 import com.example.domain.RightsDeclaration
 import com.example.domain.SongSection
 import com.example.domain.StudioDestination
+import com.example.domain.StyleTemplate
 import com.example.domain.TrackFxSettings
 import com.example.domain.TrackType
 import com.example.domain.VocalBlueprint
@@ -105,6 +115,7 @@ data class StudioSettings(
     val consentErrorTelemetry: Boolean = false,
     val consentFeedbackEvaluation: Boolean = false,
     val preserveOriginalBackups: Boolean = true,
+    val regionCountryCode: String = ModelHubManager.detectDeviceCountryFallback(),
 ) {
     fun toCredentials(): ProviderCredentials = ProviderCredentials(
         openAiApiKey = openAiApiKey,
@@ -269,9 +280,33 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     val exportHistory: StateFlow<List<ExportHistoryEntity>> = dao.observeExportHistory()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // V4.2 StateFlows
+    val metronomeEnabled: StateFlow<Boolean> = engine.metronomeEnabled
+
+    val activeMidiNotes: StateFlow<List<MidiNoteEntity>> = _activeProjectId
+        .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else dao.observeMidiNotesForProject(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val activeAutomationPoints: StateFlow<List<AutomationPointEntity>> = _activeProjectId
+        .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else dao.observeAutomationForProject(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val customFxPresets: StateFlow<List<CustomFxPresetEntity>> = dao.observeCustomFxPresets()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val localModels: StateFlow<List<LocalModelEntity>> = dao.observeLocalModels()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val externalReferences: StateFlow<List<ExternalReferenceEntity>> = dao.observeExternalReferences()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _selectedFxPresetId = MutableStateFlow("fx_pop_vocal_clean")
+    val selectedFxPresetId: StateFlow<String> = _selectedFxPresetId.asStateFlow()
+
     init {
         viewModelScope.launch {
             seedModelVersionsIfEmpty()
+            dao.upsertLocalModels(ModelHubManager.defaultCatalog)
             // Restore last opened project ID if still exists
             val savedId = prefs.getLong("last_project_id", -1L)
             if (savedId > 0 && dao.getProjectById(savedId) != null) {
@@ -342,6 +377,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             consentErrorTelemetry = prefs.getBoolean("consent_error_telemetry", false),
             consentFeedbackEvaluation = prefs.getBoolean("consent_feedback_eval", false),
             preserveOriginalBackups = prefs.getBoolean("preserve_originals", true),
+            regionCountryCode = prefs.getString("region_country_code", ModelHubManager.detectDeviceCountryFallback())
+                ?: ModelHubManager.detectDeviceCountryFallback(),
         )
     }
 
@@ -363,6 +400,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             .putBoolean("consent_error_telemetry", newSettings.consentErrorTelemetry)
             .putBoolean("consent_feedback_eval", newSettings.consentFeedbackEvaluation)
             .putBoolean("preserve_originals", newSettings.preserveOriginalBackups)
+            .putString("region_country_code", newSettings.regionCountryCode)
             .apply()
         refreshProviderStatuses()
         showToast(if (newSettings.language == AppLanguage.TR) "Ayarlar yerel olarak kaydedildi." else "Settings saved locally.")
@@ -468,7 +506,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _status.update { it.copy(toastMessage = null, errorMessage = null) }
     }
 
-    private fun showToast(msg: String) {
+    fun showToast(msg: String) {
         _status.update { it.copy(toastMessage = msg, errorMessage = null) }
     }
 
@@ -1103,17 +1141,38 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun togglePlayback() {
         if (engine.isPlaying.value) {
-            engine.stop()
+            engine.pause()
         } else {
             val proj = activeProject.value ?: return
             val tracks = activeTracks.value
             val clips = activeClips.value
-            if (clips.isEmpty()) {
-                showToast("Add a beat or vocal clip first.")
+            val notes = activeMidiNotes.value
+            if (clips.isEmpty() && notes.isEmpty()) {
+                showToast(
+                    if (_settings.value.language == AppLanguage.TR) "Önce beat/vokal klibi veya MIDI notası ekleyin."
+                    else "Add a beat/vocal clip or MIDI note first."
+                )
                 return
             }
-            engine.playMix(proj, tracks, clips, engine.playheadMs.value)
+            engine.playMix(
+                project = proj,
+                tracks = tracks,
+                clips = clips,
+                startAtMs = engine.playheadMs.value,
+                midiNotes = notes,
+                automationPoints = activeAutomationPoints.value,
+            )
         }
+    }
+
+    fun pausePlayback() = engine.pause()
+
+    fun stopPlayback() = engine.stop()
+
+    fun rewindPlayback() = engine.seekTo(0L)
+
+    fun toggleMetronome() {
+        engine.setMetronomeEnabled(!engine.metronomeEnabled.value)
     }
 
     fun seekPlayhead(ms: Long) {
@@ -1635,6 +1694,339 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             dao.clearEvaluationLogs()
             showToast("Evaluation logs cleared.")
+        }
+    }
+
+    // ==================== V4.2 FEATURES ====================
+
+    fun triggerDrumPad(kind: DrumPadKind, recordToTrack: Boolean = false, velocity: Float = 0.9f) {
+        viewModelScope.launch(Dispatchers.Default) {
+            val pcm = DrumAndKeyboardSynth.synthesizeDrumPad(kind, velocity, 44100)
+            engine.previewBuffer(pcm)
+            if (recordToTrack) {
+                val trackId = _selectedTrackId.value ?: activeTracks.value.firstOrNull {
+                    it.trackType == TrackType.DRUMS.name
+                }?.id ?: getOrCreateTrack(ensureActiveProject(), TrackType.DRUMS)
+                dao.insertMidiNote(
+                    MidiNoteEntity(
+                        trackId = trackId,
+                        pitch = kind.midiPitch,
+                        startMs = engine.playheadMs.value,
+                        durationMs = 240L,
+                        velocity = velocity,
+                        instrumentKind = "DRUM",
+                    )
+                )
+            }
+        }
+    }
+
+    fun triggerPianoKey(midiPitch: Int, recordToTrack: Boolean = false, velocity: Float = 0.85f) {
+        viewModelScope.launch(Dispatchers.Default) {
+            val pcm = DrumAndKeyboardSynth.synthesizeKeyNote(midiPitch, 320, velocity, 44100)
+            engine.previewBuffer(pcm)
+            if (recordToTrack) {
+                val trackId = _selectedTrackId.value ?: activeTracks.value.firstOrNull {
+                    it.trackType == TrackType.SYNTH.name
+                }?.id ?: getOrCreateTrack(ensureActiveProject(), TrackType.SYNTH)
+                dao.insertMidiNote(
+                    MidiNoteEntity(
+                        trackId = trackId,
+                        pitch = midiPitch,
+                        startMs = engine.playheadMs.value,
+                        durationMs = 300L,
+                        velocity = velocity,
+                        instrumentKind = "SYNTH",
+                    )
+                )
+            }
+        }
+    }
+
+    fun toggleMidiNote(trackId: Long, pitch: Int, startMs: Long, durationMs: Long = 250L, kind: String = "SYNTH") {
+        viewModelScope.launch {
+            val existing = activeMidiNotes.value.firstOrNull {
+                it.trackId == trackId && it.pitch == pitch && kotlin.math.abs(it.startMs - startMs) < 80L
+            }
+            if (existing != null) {
+                dao.deleteMidiNote(existing)
+            } else {
+                dao.insertMidiNote(
+                    MidiNoteEntity(
+                        trackId = trackId,
+                        pitch = pitch,
+                        startMs = startMs,
+                        durationMs = durationMs,
+                        velocity = 0.86f,
+                        instrumentKind = kind,
+                    )
+                )
+            }
+        }
+    }
+
+    fun clearMidiForTrack(trackId: Long) {
+        viewModelScope.launch {
+            dao.clearMidiNotesForTrack(trackId)
+            showToast(if (_settings.value.language == AppLanguage.TR) "MIDI desen temizlendi." else "MIDI pattern cleared.")
+        }
+    }
+
+    fun addAutomationPoint(trackId: Long, paramKey: String, timeMs: Long, value: Float) {
+        viewModelScope.launch {
+            dao.insertAutomationPoint(
+                AutomationPointEntity(
+                    trackId = trackId,
+                    paramKey = paramKey,
+                    timeMs = timeMs.coerceAtLeast(0L),
+                    value = value.coerceIn(0f, 1f),
+                )
+            )
+        }
+    }
+
+    fun clearAutomation(trackId: Long, paramKey: String) {
+        viewModelScope.launch {
+            dao.clearAutomation(trackId, paramKey)
+        }
+    }
+
+    fun updateProjectBpm(newBpm: Float) {
+        viewModelScope.launch {
+            val proj = activeProject.value ?: return@launch
+            dao.updateProject(proj.copy(bpm = newBpm.coerceIn(40f, 240f), updatedAtMs = System.currentTimeMillis()))
+        }
+    }
+
+    fun applyFxPresetToTrack(trackId: Long, presetId: String, fx: TrackFxSettings, presetName: String) {
+        viewModelScope.launch {
+            val track = activeTracks.value.firstOrNull { it.id == trackId } ?: return@launch
+            pushUndoSnapshot("Apply FX Preset $presetName")
+            dao.updateTrack(
+                track.copy(
+                    eqLowDb = fx.eqLowDb,
+                    eqMidDb = fx.eqMidDb,
+                    eqHighDb = fx.eqHighDb,
+                    graphicEqCsv = fx.graphicEqBandsDb.joinToString(",") { "%.1f".format(it) },
+                    bassEnhance = fx.bassEnhance,
+                    subBassMix = fx.subBassMix,
+                    compThresholdDb = fx.compThresholdDb,
+                    compRatio = fx.compRatio,
+                    compEnabled = fx.compEnabled,
+                    reverbMix = fx.reverbMix,
+                    delayMs = fx.delayMs,
+                    delayFeedback = fx.delayFeedback,
+                    delayMix = fx.delayMix,
+                    chorusMix = fx.chorusMix,
+                    saturationDrive = fx.saturationDrive,
+                    stereoWidth = fx.stereoWidth,
+                    noiseGateDb = fx.noiseGateDb,
+                )
+            )
+            _selectedFxPresetId.value = presetId
+            showToast(
+                if (_settings.value.language == AppLanguage.TR) "'$presetName' efekti '${track.name}' kanalına uygulandı."
+                else "Applied '$presetName' to '${track.name}'."
+            )
+        }
+    }
+
+    fun saveCustomFxPreset(name: String, category: String, description: String, fx: TrackFxSettings) {
+        viewModelScope.launch {
+            dao.insertCustomFxPreset(
+                CustomFxPresetEntity(
+                    name = name.ifBlank { "Custom Preset" },
+                    category = category,
+                    description = description,
+                    eqLowDb = fx.eqLowDb,
+                    eqMidDb = fx.eqMidDb,
+                    eqHighDb = fx.eqHighDb,
+                    graphicEqCsv = fx.graphicEqBandsDb.joinToString(",") { "%.1f".format(it) },
+                    bassEnhance = fx.bassEnhance,
+                    subBassMix = fx.subBassMix,
+                    compThresholdDb = fx.compThresholdDb,
+                    compRatio = fx.compRatio,
+                    compEnabled = fx.compEnabled,
+                    reverbMix = fx.reverbMix,
+                    delayMs = fx.delayMs,
+                    delayFeedback = fx.delayFeedback,
+                    delayMix = fx.delayMix,
+                    chorusMix = fx.chorusMix,
+                    saturationDrive = fx.saturationDrive,
+                    stereoWidth = fx.stereoWidth,
+                    noiseGateDb = fx.noiseGateDb,
+                    limiterCeilingDb = fx.limiterCeilingDb,
+                    limiterEnabled = fx.limiterEnabled,
+                )
+            )
+            showToast(if (_settings.value.language == AppLanguage.TR) "Özel FX preset kaydedildi." else "Custom FX preset saved.")
+        }
+    }
+
+    fun deleteCustomFxPreset(preset: CustomFxPresetEntity) {
+        viewModelScope.launch {
+            dao.deleteCustomFxPreset(preset)
+        }
+    }
+
+    fun applyStyleTemplate(template: StyleTemplate, chosenBpm: Float) {
+        viewModelScope.launch {
+            val projectId = ensureActiveProject()
+            val proj = dao.getProjectById(projectId) ?: return@launch
+            dao.updateProject(
+                proj.copy(
+                    genre = template.name,
+                    bpm = chosenBpm.coerceIn(template.bpmMin, template.bpmMax),
+                    musicalKey = template.musicalKeySuggestion,
+                    scale = template.scaleSuggestion,
+                    updatedAtMs = System.currentTimeMillis(),
+                )
+            )
+            val tracks = dao.getTracks(projectId)
+            val recommended = FxPresetLibrary.findById(template.recommendedPresetId)
+            val targetTrack = tracks.firstOrNull {
+                it.trackType == TrackType.VOCAL_LEAD.name || it.trackType == TrackType.AI_VOCAL.name
+            } ?: tracks.firstOrNull()
+            if (recommended != null && targetTrack != null) {
+                val fx = recommended.settings.copy(stereoWidth = template.stereoWidth)
+                dao.updateTrack(
+                    targetTrack.copy(
+                        eqLowDb = fx.eqLowDb,
+                        eqMidDb = fx.eqMidDb,
+                        eqHighDb = fx.eqHighDb,
+                        graphicEqCsv = fx.graphicEqBandsDb.joinToString(",") { "%.1f".format(it) },
+                        bassEnhance = fx.bassEnhance,
+                        subBassMix = fx.subBassMix,
+                        compThresholdDb = fx.compThresholdDb,
+                        compRatio = fx.compRatio,
+                        compEnabled = fx.compEnabled,
+                        reverbMix = fx.reverbMix,
+                        delayMs = fx.delayMs,
+                        delayFeedback = fx.delayFeedback,
+                        delayMix = fx.delayMix,
+                        chorusMix = fx.chorusMix,
+                        saturationDrive = fx.saturationDrive,
+                        stereoWidth = fx.stereoWidth,
+                    )
+                )
+            }
+            showToast(
+                if (_settings.value.language == AppLanguage.TR)
+                    "${template.name} şablonu uygulandı (${chosenBpm.toInt()} BPM, ${template.musicalKeySuggestion} ${template.scaleSuggestion})."
+                else
+                    "Applied ${template.name} (${chosenBpm.toInt()} BPM, ${template.musicalKeySuggestion} ${template.scaleSuggestion})."
+            )
+        }
+    }
+
+    fun importLocalModelWeights(model: LocalModelEntity, uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _status.update { it.copy(isBusy = true, busyMessage = "Verifying model file SHA-256...") }
+            try {
+                val modelsDir = File(context.filesDir, "models").apply { mkdirs() }
+                val dest = File(modelsDir, "${model.modelId}.bin")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    dest.outputStream().use { out -> input.copyTo(out, 8192) }
+                } ?: throw IllegalStateException("Could not open selected model file.")
+                val sha = ModelHubManager.computeSha256(dest)
+                val matches = model.expectedSha256.startsWith("user-provided") ||
+                    model.expectedSha256.equals(sha, ignoreCase = true)
+                dao.upsertLocalModel(
+                    model.copy(
+                        localPath = dest.absolutePath,
+                        sizeBytes = dest.length(),
+                        verifiedSha256 = sha,
+                        status = if (matches) "VERIFIED" else "CORRUPT",
+                        updatedAtMs = System.currentTimeMillis(),
+                    )
+                )
+                showToast(
+                    if (matches) "Model verified (SHA-256: ${sha.take(12)}…)"
+                    else "Hash mismatch! Marked CORRUPT."
+                )
+            } catch (e: Exception) {
+                showError("Model import error: ${e.localizedMessage}")
+            } finally {
+                _status.update { it.copy(isBusy = false, busyMessage = "") }
+            }
+        }
+    }
+
+    fun verifyInstalledModel(model: LocalModelEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (model.localPath.startsWith("internal://")) {
+                showToast("${model.displayName}: Built-in verified.")
+                return@launch
+            }
+            val file = File(model.localPath)
+            if (!file.exists()) {
+                dao.upsertLocalModel(model.copy(status = "CATALOG", localPath = "", verifiedSha256 = ""))
+                showError("Local model file missing on disk.")
+                return@launch
+            }
+            val sha = ModelHubManager.computeSha256(file)
+            val ok = model.expectedSha256.startsWith("user-provided") ||
+                model.expectedSha256.equals(sha, ignoreCase = true)
+            dao.upsertLocalModel(model.copy(verifiedSha256 = sha, status = if (ok) "VERIFIED" else "CORRUPT"))
+            showToast("SHA-256 checked: ${sha.take(14)}… (${if (ok) "OK" else "MISMATCH"})")
+        }
+    }
+
+    fun removeLocalModelFile(model: LocalModelEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!model.localPath.startsWith("internal://") && model.localPath.isNotBlank()) {
+                runCatching { File(model.localPath).delete() }
+                dao.upsertLocalModel(model.copy(localPath = "", verifiedSha256 = "", status = "CATALOG"))
+                showToast("${model.displayName} removed from device.")
+            } else {
+                showToast("Built-in engine cannot be removed.")
+            }
+        }
+    }
+
+    fun addExternalReference(platform: String, title: String, artist: String, url: String, notes: String) {
+        viewModelScope.launch {
+            if (title.isBlank() || url.isBlank()) {
+                showError("Please provide both title and official URL.")
+                return@launch
+            }
+            val trimmedUrl = url.trim()
+            if (!trimmedUrl.startsWith("https://") && !trimmedUrl.startsWith("http://")) {
+                showError("Reference URL must start with https:// or http://")
+                return@launch
+            }
+            dao.insertExternalReference(
+                ExternalReferenceEntity(
+                    projectId = _activeProjectId.value,
+                    platform = platform,
+                    title = title.trim(),
+                    artist = artist.trim(),
+                    url = trimmedUrl,
+                    notes = notes.trim(),
+                )
+            )
+            showToast(if (_settings.value.language == AppLanguage.TR) "Referans bağlantı kaydedildi (ses indirilmedi)." else "Reference link saved (no stream audio downloaded).")
+        }
+    }
+
+    fun deleteExternalReference(ref: ExternalReferenceEntity) {
+        viewModelScope.launch {
+            dao.deleteExternalReference(ref)
+        }
+    }
+
+    fun setRegionCountryCode(code: String) {
+        updateSettings(_settings.value.copy(regionCountryCode = code))
+    }
+
+    fun availableStorageBytes(): Long = ModelHubManager.availableStorageBytes(context)
+
+    fun previewAudioFile(path: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val file = File(path)
+            if (!file.exists()) return@launch
+            val pcm = WavCodec.readWav(file)
+            engine.previewBuffer(pcm)
         }
     }
 

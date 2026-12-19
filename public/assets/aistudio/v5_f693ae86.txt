@@ -1,0 +1,818 @@
+PROJECT: GOAT STUDIO V4.2 — MEGA UPDATE
+
+GOAT AUDIO ENGINE V4.2
+
+Repository: https://github.com/calvinclaria-app/GoatXr-Studio/tree/main
+
+Application: Native Android
+Current architecture: Kotlin + Jetpack Compose + Room + Gradle
+Target version: GOAT Studio 4.2
+
+MASTER INSTRUCTION
+
+Upgrade the existing GOAT Studio Android project to V4.2.
+
+This is an enhancement of an existing application, NOT a new application.
+
+Before making changes:
+
+Inspect all existing source code.
+
+Inspect the current DAW, audio engine, AI providers, project database and tests.
+
+Preserve working V2.0/V3.0 functionality.
+
+Preserve existing user projects and audio files.
+
+Avoid unnecessary rewrites.
+
+Create a separate feature branch named feature/goat-studio-v4.2.
+
+Implement features incrementally and run tests after each major subsystem.
+
+Use the attached FL Studio Mobile screenshot as the primary DAW layout reference.
+
+Create an original GOAT Studio design inspired by the arrangement and workflow of the reference. Do not copy proprietary branding or assets.
+
+1. PROFESSIONAL DAW — MAIN PRIORITY
+
+Transform the existing Multitrack DAW into a professional mobile music workstation.
+
+The screen should visually follow the supplied reference:
+
+MAIN LAYOUT
+
+LEFT PANEL — TRACK MIXER
+
+Track list.
+
+Track colors.
+
+Volume sliders.
+
+Pan controls.
+
+Mute and solo.
+
+Track name and type.
+
+Track FX shortcut.
+
+Track routing.
+
+CENTER PANEL — PLAYLIST
+
+Horizontal timeline.
+
+Multitrack audio lanes.
+
+Waveform clips.
+
+MIDI pattern clips.
+
+Beat grid.
+
+Bar and beat numbering.
+
+Drag-and-drop clips.
+
+Clip resizing.
+
+Splitting and trimming.
+
+Snap-to-grid.
+
+Timeline zoom.
+
+Loop markers.
+
+Section markers.
+
+RIGHT PANEL — RACK
+
+Instrument rack.
+
+FX module rack.
+
+Audio effect modules.
+
+Preset browser.
+
+Module selection.
+
+Add FX.
+
+Add instruments.
+
+Mixer sends.
+
+Master channel.
+
+Preset management.
+
+LOWER EDITOR Create selectable editor modes:
+
+Piano Roll.
+
+Automation Editor.
+
+Wave Editor.
+
+Mixer.
+
+BOTTOM TRANSPORT
+
+Play.
+
+Pause.
+
+Stop.
+
+Record.
+
+Rewind.
+
+Loop.
+
+BPM.
+
+Metronome.
+
+Playback position.
+
+Master level.
+
+KEYBOARD / DRUMPADS
+
+Touch piano keyboard.
+
+Drum pads.
+
+Velocity control.
+
+Octave switching.
+
+Instrument preview.
+
+MIDI recording.
+
+RESPONSIVE MOBILE DESIGN
+
+Do not simply scale down a desktop DAW.
+
+For landscape mode, closely follow the supplied screenshot's panel arrangement.
+
+For portrait mode:
+
+Use switchable Playlist, Rack, Piano Roll and Mixer panels.
+
+Keep playback controls accessible.
+
+Support touch gestures.
+
+Preserve readable track controls.
+
+Avoid overcrowded screens.
+
+The application must remain usable on ordinary Android phones.
+
+2. AI VOCAL AND MUSIC PRODUCTION
+
+Integrate AI vocal production directly into the DAW.
+
+Users should be able to:
+
+Generate AI vocals.
+
+Import their own vocal recordings.
+
+Select male voices.
+
+Select female voices.
+
+Create male/female duets.
+
+Create multiple vocal layers.
+
+Generate backing harmonies.
+
+Add ad-libs.
+
+Align vocals automatically with the beat.
+
+Adjust timing and pitch.
+
+Preview generated vocals inside the current project.
+
+Place generated audio directly into the selected DAW track.
+
+Support melodic singing, rap, R&B, Pop, EDM and custom musical genres.
+
+When melodic singing is selected, the system must generate or request sung vocal delivery rather than spoken poetry.
+
+IMPORTANT: ChatGPT and Gemini may provide musical reasoning, lyrics, arrangement and production guidance. Only providers with an actual audio-generation capability may be presented as vocal or music generators.
+
+Never simulate a successful vocal render using a text-only AI response.
+
+Use generic, authorized synthetic voices. Do not clone an artist's voice or create an unauthorized voice replica.
+
+3. POP AND EDM TEMPO / STYLE PRESETS
+
+Create a new section:
+
+AI Studio → Style & Tempo Templates
+
+Users should be able to apply an arrangement profile to an existing beat or new project.
+
+POP TEMPLATES
+
+Create selectable reference profiles:
+
+Malbora Kazım — playful retro, cinematic Yeşilçam-inspired character.
+
+Ariana Grande — airy modern pop/R&B arrangement.
+
+Taylor Swift — storytelling pop and country-pop arrangement.
+
+Charli XCX — hyperpop and electronic pop arrangement.
+
+Fifth Harmony — layered female group harmonies.
+
+EDM TEMPLATES
+
+Pitbull — Latin dance-pop and club groove.
+
+Justin Bieber — melodic dance-pop and modern R&B.
+
+Sean Paul — dancehall-pop and EDM crossover.
+
+TEMPLATE CONTROLS
+
+Each template must contain configurable settings for:
+
+Suggested BPM range.
+
+Rhythm and groove.
+
+Swing.
+
+Drum pattern.
+
+Bass pattern.
+
+Synth character.
+
+Vocal range guidance.
+
+Vocal delivery.
+
+Harmony arrangement.
+
+FX chain.
+
+EQ profile.
+
+Stereo width.
+
+Allow users to adjust every setting.
+
+Use artist names strictly as musical arrangement reference labels. Do not imitate their actual voices, reproduce their melodies, reuse lyrics, or use copyrighted recordings as samples.
+
+Do not hardcode a supposedly exact BPM for an artist. Calculate or recommend tempo ranges, and allow user adjustment.
+
+4. AUTOMATIC FX PACKAGES
+
+Create a proper FX Preset Library.
+
+When a user imports an instrument, vocal or beat, intelligently recommend compatible FX chains.
+
+Examples:
+
+Pop Vocal Clean.
+
+Female Vocal Air.
+
+Male Vocal Warmth.
+
+R&B Vocal Space.
+
+EDM Vocal Wide.
+
+Club Bass Punch.
+
+Deep Sub Bass.
+
+Hyperpop Saturation.
+
+Retro Tape.
+
+Cinematic Reverb.
+
+Mastering Starter.
+
+Each pack should contain real DSP settings, not decorative buttons.
+
+Users must be able to:
+
+Preview presets.
+
+Apply them to a track.
+
+Adjust individual parameters.
+
+Save custom presets.
+
+Duplicate presets.
+
+Reset to default.
+
+Built-in preset packs must be available without mandatory subscriptions.
+
+The system may recommend a preset automatically, but it must never overwrite existing user settings without approval.
+
+5. PROFESSIONAL AI STEM SEPARATION — UP TO 40 OUTPUTS
+
+Upgrade the existing Audio Tools section.
+
+Current local DSP separation must remain available as a lightweight fallback.
+
+Create a dedicated professional AI separation engine inspired by advanced multi-stem separation workflows.
+
+Support available model types such as:
+
+Demucs-compatible models.
+
+MDX-Net-compatible models.
+
+BS-Roformer-compatible models.
+
+Other properly licensed stem-separation models.
+
+Additional official external separation APIs where available.
+
+Target: up to 40 separately named stem outputs when supported by the selected model or a validated multi-stage separation pipeline.
+
+Potential categories:
+
+Lead vocals.
+
+Backing vocals.
+
+Male vocals.
+
+Female vocals.
+
+Drums.
+
+Kick.
+
+Snare.
+
+Hi-hats.
+
+Cymbals.
+
+Percussion.
+
+Bass.
+
+Sub-bass.
+
+Guitar.
+
+Acoustic guitar.
+
+Electric guitar.
+
+Piano.
+
+Electric piano.
+
+Synth lead.
+
+Synth pad.
+
+Synth bass.
+
+Strings.
+
+Brass.
+
+Woodwinds.
+
+Organ.
+
+FX.
+
+Atmospheres.
+
+Ambient layers.
+
+Other instruments.
+
+Additional stems may be available depending on model capability.
+
+SEPARATION WORKSPACE
+
+Select separation model.
+
+Select output stems.
+
+Display actual model capabilities.
+
+Show processing progress.
+
+Allow cancellation.
+
+Preview each stem.
+
+Solo and mute stems.
+
+Add selected stems directly to DAW.
+
+Export individual stems.
+
+Export all stems together.
+
+Do not fabricate 40 outputs when the selected model cannot produce them.
+
+Show actual separation quality, model version, processing time and limitations.
+
+Use model-specific hardware requirements and memory checks.
+
+Never upload user recordings to external services without explicit consent.
+
+6. AI MODEL HUB AND API KEY MANAGER
+
+Extend the existing AI Provider Manager.
+
+Support:
+
+Local AI.
+
+Google Gemini.
+
+OpenAI / ChatGPT.
+
+Suno.
+
+ACE Music.
+
+Model Provider A.
+
+Model Provider B.
+
+Allow authentication using documented official methods:
+
+OPTION A — ACCOUNT AUTHENTICATION Where the provider officially supports OAuth or account authorization.
+
+OPTION B — API KEY Allow users to enter their own provider API key.
+
+OPTION C — LOCAL MODEL Download compatible open-weight models and run them locally when device hardware supports them.
+
+MODEL HUB
+
+Create:
+
+Model catalogue.
+
+Model descriptions.
+
+Model version.
+
+File size.
+
+License.
+
+Download status.
+
+Hardware compatibility.
+
+Storage requirements.
+
+Hash verification.
+
+Update management.
+
+Remove model.
+
+Offline availability.
+
+Allow local models to be downloaded and configured independently.
+
+Use an explicit permission and training consent workflow.
+
+COPY AND CONFIGURATION TOOLS
+
+Allow users to copy:
+
+Provider setup instructions.
+
+API endpoint information.
+
+Model configuration snippets.
+
+Public model identifiers.
+
+Never expose stored API keys in logs, project exports, screenshots or copied configuration snippets.
+
+Never commit secrets to GitHub.
+
+MODEL IMPROVEMENT
+
+Add a controlled Model Lab:
+
+Compare models.
+
+Run benchmark audio.
+
+Evaluate vocal alignment.
+
+Evaluate stem separation.
+
+Save evaluation results.
+
+Track model versions.
+
+Roll back unsuccessful models.
+
+Do not train on copyrighted third-party recordings, Spotify content or user audio without appropriate rights and explicit consent.
+
+7. AUDIO IMPORT AND EXTERNAL SONG IDENTIFICATION
+
+Create an external music reference section.
+
+Support identification through authorized platform metadata and links.
+
+YOUTUBE
+
+Search and identify tracks through permitted official services.
+
+Display title, channel and link.
+
+Open the original YouTube content.
+
+Allow users to import their own locally stored, authorized audio files.
+
+SPOTIFY
+
+Identify tracks using available official metadata.
+
+Display title, artist, album and Spotify link.
+
+Open tracks in Spotify.
+
+Support permitted preview functionality where available.
+
+Allow users to import audio files they already have lawful permission to use.
+
+IMPORTANT RESTRICTIONS:
+
+Do not implement:
+
+YouTube stream ripping.
+
+Unauthorized YouTube audio downloading.
+
+Spotify stream ripping.
+
+Spotify content downloading.
+
+DRM circumvention.
+
+Audio extraction from protected streaming players.
+
+Unauthorized offline copies.
+
+Platform metadata and links must remain separate from local audio files.
+
+For actual DAW editing, use the user's own uploaded files or files obtained from authorized sources.
+
+8. REGION AND LEGAL AVAILABILITY SETTINGS
+
+Create a region-aware compliance configuration.
+
+Do not block people based solely on nationality, device language or German-language settings.
+
+Instead:
+
+Detect device locale as a language preference.
+
+Allow user-selected country/region.
+
+Respect applicable legal restrictions.
+
+Disable a provider only when its documented geographic availability or applicable legal requirements demand it.
+
+Explain why a service is unavailable.
+
+Keep local audio editing available wherever legally permitted.
+
+Do not request unnecessary location permissions.
+
+Provide transparent regional availability settings.
+
+9. GITHUB SYNCHRONIZATION
+
+Repository:
+
+https://github.com/calvinclaria-app/GoatXr-Studio
+
+Perform the V4.2 upgrade in the dedicated branch:
+
+feature/goat-studio-v4.2
+
+Required tasks:
+
+Preserve the main branch.
+
+Maintain current project files.
+
+Update application source.
+
+Update tests.
+
+Update documentation.
+
+Update version metadata.
+
+Commit changes to the feature branch.
+
+Verify the branch build.
+
+Prepare a pull request into main.
+
+Update the existing incorrect repository URL in the About screen and changelog to:
+
+https://github.com/calvinclaria-app/GoatXr-Studio
+
+DOCUMENTATION
+
+Populate README.md with:
+
+Project introduction.
+
+Main functionality.
+
+Architecture.
+
+Installation instructions.
+
+Build instructions.
+
+Model provider configuration.
+
+Audio-processing requirements.
+
+License.
+
+Third-party model attributions.
+
+Update CHANGELOG.md with the V4.2 release.
+
+Check the actual LICENSE file. If Apache-2.0 is the intended project license, ensure the complete canonical LICENSE file exists. Do not claim a license that is not present.
+
+10. GITHUB ACTIONS — AUTOMATIC APK BUILD
+
+Create:
+
+.github/workflows/android-apk.yml
+
+The workflow must:
+
+Run on pushes to main and the V4.2 branch.
+
+Run on pull requests targeting main.
+
+Support manual execution.
+
+Install a compatible Java environment.
+
+Use the existing Gradle version.
+
+Run automated tests.
+
+Build an Android debug APK.
+
+Upload the APK as a downloadable GitHub Actions artifact.
+
+Fail clearly if the APK is not produced.
+
+The existing repository uses Gradle 9.3.1 and an Android/Kotlin Gradle configuration. Preserve the project's versions unless compatibility testing requires a deliberate change.
+
+The current repository contains gradle-wrapper.properties but the standard wrapper launcher files must be checked. If missing, generate and commit:
+
+gradlew
+
+gradlew.bat
+
+gradle/wrapper/gradle-wrapper.jar
+
+Verify wrapper integrity and the configured Gradle distribution.
+
+Use a compatible JDK 17 setup unless the verified Android Gradle Plugin requirements indicate otherwise.
+
+REQUIRED WORKFLOW
+
+Use the following as the starting workflow:
+
+name: GOAT Studio Android APK on: push: branches: - main - feature/goat-studio-v4.2 pull_request: branches: - main workflow_dispatch: permissions: contents: read concurrency: group: goat-android-${{ github.ref }} cancel-in-progress: true jobs: build: runs-on: ubuntu-latest steps: - name: Checkout repository uses: actions/checkout@v7 - name: Set up Java uses: actions/setup-java@v6 with: distribution: temurin java-version: '17' - name: Set up Gradle uses: gradle/actions/setup-gradle@v6.5.0 - name: Verify Gradle Wrapper run: | test -f gradlew test -f gradle/wrapper/gradle-wrapper.jar test -f gradle/wrapper/gradle-wrapper.properties chmod +x gradlew ./gradlew --version - name: Run unit tests run: ./gradlew testDebugUnitTest - name: Build Debug APK run: ./gradlew assembleDebug - name: Upload Debug APK uses: actions/upload-artifact@v7 with: name: goat-studio-v4.2-debug-apk path: app/build/outputs/apk/debug/*.apk if-no-files-found: error retention-days: 14 
+
+Add a separate optional signed release build.
+
+Only activate release signing when the repository owner has configured protected GitHub Actions secrets for the keystore and signing passwords.
+
+Never commit a keystore or signing credentials.
+
+Never label an unsigned debug APK as a signed production release.
+
+The downloadable debug APK must be available from the workflow run's Artifacts section.
+
+11. RELEASE VERSION
+
+Set the application version to:
+
+versionName = "4.2"
+
+Increase versionCode monotonically from the existing version.
+
+The current versionCode is 2, so the next version should be at least 3 unless the repository has already advanced.
+
+Preserve:
+
+Existing application ID.
+
+Existing namespace.
+
+Existing signing configuration.
+
+Existing database.
+
+Existing user projects.
+
+Do not reset user data.
+
+12. ACCEPTANCE TESTS
+
+The V4.2 update is not complete until the following tests pass.
+
+DAW TEST Create a project, add beat and vocal tracks, arrange clips, apply effects, open Piano Roll, play and save.
+
+PLAYLIST TEST Move, split, duplicate and trim timeline clips.
+
+FX TEST Apply an FX preset, modify its settings and verify the rendered audio changes.
+
+STYLE TEST Apply Pop and EDM templates and verify their BPM, rhythm and FX parameters change as expected.
+
+AI TEST Check actual provider authentication and audio generation capabilities.
+
+STEM TEST Run genuine AI separation and verify each output can be previewed and exported.
+
+MODEL HUB TEST Download and validate a licensed model, check its integrity and remove it.
+
+IMPORT TEST Import local authorized audio files and external reference links.
+
+BACKUP TEST Preserve full project and restore all DAW tracks and clips.
+
+APK TEST Run automated tests and create the APK using the GitHub Actions workflow.
+
+MOBILE TEST Check portrait and landscape layouts on Android.
+
+Do not use fake model responses, simulated audio renders or non-functional interface buttons to pass these tests.
+
+FINAL OBJECTIVE
+
+GOAT Studio V4.2 must feel like a real mobile music production workstation.
+
+The main screen should resemble the supplied FL Studio Mobile workflow:
+
+Playlist.
+
+Track Mixer.
+
+Rack.
+
+Piano Roll.
+
+Automation.
+
+Wave Editor.
+
+Transport.
+
+Keyboard and Drumpads.
+
+The user should be able to produce music, generate or record vocals, apply effects, separate audio into stems, edit arrangements and export finished projects.
+
+Core local production features must remain subscription-free.
+
+External AI provider charges must be disclosed before use.
+
+Preserve the GOAT Studio identity and Malbora Kazım boot-screen humor.
+
+GOAT STUDIO V4.2 POWERED BY GOAT AUDIO ENGINE
+
+YOUR BEAT. YOUR VOICE. YOUR CONTROL.
+
+NO MANDATORY SUBSCRIPTIONS. JUST MUSIC. 🐐🍷
+

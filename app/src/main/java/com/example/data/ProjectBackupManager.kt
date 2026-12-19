@@ -2,8 +2,12 @@ package com.example.data
 
 import android.content.Context
 import android.net.Uri
+import com.example.data.local.AutomationPointEntity
 import com.example.data.local.ClipEntity
+import com.example.data.local.CustomFxPresetEntity
+import com.example.data.local.ExternalReferenceEntity
 import com.example.data.local.GoatDao
+import com.example.data.local.MidiNoteEntity
 import com.example.data.local.ProjectEntity
 import com.example.data.local.TrackEntity
 import com.example.domain.TrackType
@@ -71,9 +75,13 @@ class ProjectBackupManager(
             ?: throw IllegalStateException("Project not found (id=$projectId)")
         val tracks = dao.getTracks(projectId)
         val clips = dao.getClipsForProject(projectId)
+        val midiNotes = dao.getMidiNotesForProject(projectId)
+        val automation = dao.getAutomationForProject(projectId)
+        val customPresets = dao.getCustomFxPresets()
+        val extRefs = dao.getExternalReferences()
         val safeName = project.name.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "GOAT_Project" }
         val outZip = File(backupsDir, "${safeName}_GOAT_PROJECT_BACKUP.zip")
-        exportProjectZipToFile(project, tracks, clips, outZip)
+        exportProjectZipToFile(project, tracks, clips, outZip, midiNotes, automation, customPresets, extRefs)
     }
 
     suspend fun exportProjectZipToFile(
@@ -81,6 +89,10 @@ class ProjectBackupManager(
         tracks: List<TrackEntity>,
         clips: List<ClipEntity>,
         outZip: File,
+        midiNotes: List<MidiNoteEntity> = emptyList(),
+        automationPoints: List<AutomationPointEntity> = emptyList(),
+        customFxPresets: List<CustomFxPresetEntity> = emptyList(),
+        externalReferences: List<ExternalReferenceEntity> = emptyList(),
     ): BackupExportResult = withContext(Dispatchers.IO) {
         outZip.parentFile?.mkdirs()
         val root = "GOAT_PROJECT_BACKUP/"
@@ -214,10 +226,71 @@ class ProjectBackupManager(
                 )
             }
 
+            val midiJson = JSONArray()
+            for (m in midiNotes) {
+                midiJson.put(JSONObject().apply {
+                    put("oldTrackId", m.trackId)
+                    put("pitch", m.pitch)
+                    put("startMs", m.startMs)
+                    put("durationMs", m.durationMs)
+                    put("velocity", m.velocity.toDouble())
+                    put("instrumentKind", m.instrumentKind)
+                })
+            }
+
+            val autoJson = JSONArray()
+            for (a in automationPoints) {
+                autoJson.put(JSONObject().apply {
+                    put("oldTrackId", a.trackId)
+                    put("paramKey", a.paramKey)
+                    put("timeMs", a.timeMs)
+                    put("value", a.value.toDouble())
+                })
+            }
+
+            val presetsJson = JSONArray()
+            for (p in customFxPresets) {
+                presetsJson.put(JSONObject().apply {
+                    put("name", p.name)
+                    put("category", p.category)
+                    put("description", p.description)
+                    put("eqLowDb", p.eqLowDb.toDouble())
+                    put("eqMidDb", p.eqMidDb.toDouble())
+                    put("eqHighDb", p.eqHighDb.toDouble())
+                    put("graphicEqCsv", p.graphicEqCsv)
+                    put("bassEnhance", p.bassEnhance.toDouble())
+                    put("subBassMix", p.subBassMix.toDouble())
+                    put("compThresholdDb", p.compThresholdDb.toDouble())
+                    put("compRatio", p.compRatio.toDouble())
+                    put("compEnabled", p.compEnabled)
+                    put("reverbMix", p.reverbMix.toDouble())
+                    put("delayMs", p.delayMs.toDouble())
+                    put("delayFeedback", p.delayFeedback.toDouble())
+                    put("delayMix", p.delayMix.toDouble())
+                    put("chorusMix", p.chorusMix.toDouble())
+                    put("saturationDrive", p.saturationDrive.toDouble())
+                    put("stereoWidth", p.stereoWidth.toDouble())
+                    put("noiseGateDb", p.noiseGateDb.toDouble())
+                    put("limiterCeilingDb", p.limiterCeilingDb.toDouble())
+                    put("limiterEnabled", p.limiterEnabled)
+                })
+            }
+
+            val extRefsJson = JSONArray()
+            for (r in externalReferences) {
+                extRefsJson.put(JSONObject().apply {
+                    put("platform", r.platform)
+                    put("title", r.title)
+                    put("artist", r.artist)
+                    put("url", r.url)
+                    put("notes", r.notes)
+                })
+            }
+
             val projectJson = JSONObject().apply {
-                put("schemaVersion", 2)
-                put("engineVersion", "GOAT Audio Engine V3")
-                put("appVersion", "2.0")
+                put("schemaVersion", 3)
+                put("engineVersion", "GOAT Audio Engine V4.2")
+                put("appVersion", "4.2")
                 put("secretsIncluded", false)
                 put("project", JSONObject().apply {
                     put("name", project.name)
@@ -238,16 +311,20 @@ class ProjectBackupManager(
                 })
                 put("tracks", tracksJson)
                 put("clips", clipsJson)
+                put("midiNotes", midiJson)
+                put("automationPoints", autoJson)
+                put("customFxPresets", presetsJson)
+                put("externalReferences", extRefsJson)
             }
 
             val backupInfoJson = JSONObject().apply {
                 put("createdAtMs", System.currentTimeMillis())
                 put("format", "GOAT_PROJECT_BACKUP")
-                put("version", "2.0")
+                put("version", "4.2")
                 put("includedAudioFiles", includedAudio)
                 put("missingAudioFiles", missingAudio)
                 put("containsApiKeys", false)
-                put("licenseNotice", "Project created with GOAT Studio V2.0 (Apache-2.0 app license). User owns their recordings.")
+                put("licenseNotice", "Project created with GOAT Studio V4.2 (Apache-2.0 app license). User owns their recordings.")
             }
 
             writeZipText(zos, "${root}project.json", projectJson.toString(2))
@@ -412,6 +489,80 @@ class ProjectBackupManager(
                 )
             )
             restoredClips++
+        }
+
+        // Restore optional V4.2 MIDI notes, automation points, custom FX presets & external refs
+        val midiArr = rootJson.optJSONArray("midiNotes") ?: JSONArray()
+        for (i in 0 until midiArr.length()) {
+            val m = midiArr.getJSONObject(i)
+            val mappedTrackId = oldToNewTrackId[m.optLong("oldTrackId")] ?: continue
+            dao.insertMidiNote(
+                MidiNoteEntity(
+                    trackId = mappedTrackId,
+                    pitch = m.optInt("pitch", 60),
+                    startMs = m.optLong("startMs", 0L),
+                    durationMs = m.optLong("durationMs", 250L),
+                    velocity = m.optDouble("velocity", 0.85).toFloat(),
+                    instrumentKind = m.optString("instrumentKind", "SYNTH"),
+                )
+            )
+        }
+        val autoArr = rootJson.optJSONArray("automationPoints") ?: JSONArray()
+        for (i in 0 until autoArr.length()) {
+            val a = autoArr.getJSONObject(i)
+            val mappedTrackId = oldToNewTrackId[a.optLong("oldTrackId")] ?: continue
+            dao.insertAutomationPoint(
+                AutomationPointEntity(
+                    trackId = mappedTrackId,
+                    paramKey = a.optString("paramKey", "VOLUME"),
+                    timeMs = a.optLong("timeMs", 0L),
+                    value = a.optDouble("value", 0.8).toFloat(),
+                )
+            )
+        }
+        val presetsArr = rootJson.optJSONArray("customFxPresets") ?: JSONArray()
+        for (i in 0 until presetsArr.length()) {
+            val p = presetsArr.getJSONObject(i)
+            dao.insertCustomFxPreset(
+                CustomFxPresetEntity(
+                    name = p.optString("name", "Restored Preset ${i + 1}"),
+                    category = p.optString("category", "CUSTOM"),
+                    description = p.optString("description", ""),
+                    eqLowDb = p.optDouble("eqLowDb", 0.0).toFloat(),
+                    eqMidDb = p.optDouble("eqMidDb", 0.0).toFloat(),
+                    eqHighDb = p.optDouble("eqHighDb", 0.0).toFloat(),
+                    graphicEqCsv = p.optString("graphicEqCsv", "0,0,0,0,0,0,0"),
+                    bassEnhance = p.optDouble("bassEnhance", 0.0).toFloat(),
+                    subBassMix = p.optDouble("subBassMix", 0.0).toFloat(),
+                    compThresholdDb = p.optDouble("compThresholdDb", -14.0).toFloat(),
+                    compRatio = p.optDouble("compRatio", 2.5).toFloat(),
+                    compEnabled = p.optBoolean("compEnabled", false),
+                    reverbMix = p.optDouble("reverbMix", 0.0).toFloat(),
+                    delayMs = p.optDouble("delayMs", 260.0).toFloat(),
+                    delayFeedback = p.optDouble("delayFeedback", 0.28).toFloat(),
+                    delayMix = p.optDouble("delayMix", 0.0).toFloat(),
+                    chorusMix = p.optDouble("chorusMix", 0.0).toFloat(),
+                    saturationDrive = p.optDouble("saturationDrive", 0.0).toFloat(),
+                    stereoWidth = p.optDouble("stereoWidth", 1.0).toFloat(),
+                    noiseGateDb = p.optDouble("noiseGateDb", -72.0).toFloat(),
+                    limiterCeilingDb = p.optDouble("limiterCeilingDb", -0.3).toFloat(),
+                    limiterEnabled = p.optBoolean("limiterEnabled", true),
+                )
+            )
+        }
+        val refsArr = rootJson.optJSONArray("externalReferences") ?: JSONArray()
+        for (i in 0 until refsArr.length()) {
+            val r = refsArr.getJSONObject(i)
+            dao.insertExternalReference(
+                ExternalReferenceEntity(
+                    projectId = newProjectId,
+                    platform = r.optString("platform", "OTHER"),
+                    title = r.optString("title", "Reference"),
+                    artist = r.optString("artist", ""),
+                    url = r.optString("url", ""),
+                    notes = r.optString("notes", ""),
+                )
+            )
         }
 
         return BackupImportResult(

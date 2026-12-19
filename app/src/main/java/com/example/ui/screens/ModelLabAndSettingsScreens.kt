@@ -286,6 +286,46 @@ fun SettingsScreen(
             }
         }
 
+        // Region & Legal Availability (no location permissions requested!)
+        item {
+            val activeRegion = com.example.ai.ModelHubManager.profileFor(settings.regionCountryCode)
+            StudioRackCard(borderColor = StudioEmerald.copy(alpha = 0.4f)) {
+                Text(
+                    if (strings.lang == com.example.core.AppLanguage.TR) "Bölge & Yasal Uygunluk" else "Region & Legal Availability",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = StudioEmerald,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (strings.lang == com.example.core.AppLanguage.TR)
+                        "Konum izni istenmez. Dil, milliyet veya Almanca (de) ayarı nedeniyle asla engelleme yapılmaz. Yerel ses düzenleme her yerde açıktır."
+                    else
+                        "No location permission required. Never blocks solely on nationality, language, or German locale. Local editing stays enabled everywhere.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(com.example.ai.ModelHubManager.supportedRegions, key = { it.countryCode }) { r ->
+                        FilterChip(
+                            selected = settings.regionCountryCode == r.countryCode,
+                            onClick = { draft = draft.copy(regionCountryCode = r.countryCode); onSaveSettings(draft) },
+                            label = { Text(r.countryName) },
+                            modifier = Modifier.testTag("region_chip_${r.countryCode}"),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                activeRegion.providerNotes.forEach { (prov, note) ->
+                    Text(
+                        "• ${prov.label}: $note",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         // Quick Links to AI Provider Manager & About/Open Source Declaration
         item {
             StudioRackCard {
@@ -367,7 +407,7 @@ fun SettingsScreen(
 
         item {
             StudioRackCard(borderColor = StudioEmerald.copy(alpha = 0.3f)) {
-                Text("GOAT STUDIO V2.0 • AUDIO ENGINE V3", style = MaterialTheme.typography.labelSmall, color = StudioEmerald)
+                Text("GOAT STUDIO V4.2 • AUDIO ENGINE V4.2", style = MaterialTheme.typography.labelSmall, color = StudioEmerald)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "No mandatory subscriptions. No artificial export paywalls. Local DSP processing runs free on your device. No training on uploaded recordings without explicit authorization.",
